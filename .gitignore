@@ -1,0 +1,45 @@
+
+# Build directory
+/build/
+
+# Compiled binaries and object files
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+
+# Generated Flex files
+lex.yy.c
+lex.yy.cc
+
+# Generated Bison files
+*.tab.c
+*.tab.h
+*.tab.cc
+*.tab.hh
+*.output
+
+# Debugging files
+*.core
+core
+core.*
+
+# IDE local configuration
+.vscode/
+.idea/
+
+# Python cache (testing and optional GUI)
+__pycache__/
+*.pyc
+.venv/
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
