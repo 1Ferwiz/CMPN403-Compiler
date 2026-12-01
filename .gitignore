@@ -21,10 +21,10 @@ lex.yy.cc
 *.tab.hh
 *.output
 
-# Debugging files
-*.core
+# Debugging files and crash dumps
 core
-core.*
+core.[0-9]*
+*.coredump
 
 # IDE local configuration
 .vscode/

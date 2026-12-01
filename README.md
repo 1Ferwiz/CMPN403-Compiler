@@ -15,6 +15,15 @@ The compiler will perform lexical analysis, syntax analysis,
 semantic analysis, symbol table management, and intermediate
 code generation using quadruples.
 
+## CoreLang
+
+CoreLang is our custom statically typed programming language
+supporting procedural and object-oriented programming.
+
+Source files use the `.core` extension.
+
+The language specification is available in
+[docs/language_spec.md](docs/language_spec.md).
 ## Technology Stack
 
 | Technology | Purpose |
@@ -453,7 +462,7 @@ Additional Bison-generated headers may also be present.
 Example:
 
 ```bash
-./build/compiler tests/valid/basic.min
+./build/compiler tests/valid/basic.core
 ```
 
 Expected output for the initial integration test:

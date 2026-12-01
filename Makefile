@@ -43,10 +43,9 @@ $(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP)
 
 # Run integration tests
 test: $(TARGET)
-	$(TARGET) tests/valid/basic.min
-	$(TARGET) tests/invalid/missing_semicolon.min; test $$? -eq 1
+	$(TARGET) tests/valid/basic.core
+	$(TARGET) tests/invalid/missing_semicolon.core; test $$? -eq 1
 	@echo "All integration tests passed."
-	
 # Remove generated files
 clean:
 	rm -rf $(BUILD_DIR)
