@@ -48,12 +48,12 @@ return types are outside the initial language scope.
 
 ## 4. Reserved Keywords
 
-CoreLang reserves the following 22 keywords:
+CoreLang reserves the following 23 keywords:
 
     int float bool string void
     const
     if else
-    while for repeat until
+    while for repeat until do
     switch case default
     break continue return
     true false
@@ -276,7 +276,24 @@ Example:
     }
 
 The condition is evaluated before each iteration.
+### 13.1 Do-While Loops
 
+Example:
+
+    do {
+        x++;
+    } while (x < 10);
+
+The body executes at least once.
+
+The condition is evaluated after each iteration.
+
+The loop continues while the condition evaluates to true.
+
+The condition must have type bool.
+
+Do-while is an additional CoreLang feature beyond the
+mandatory project requirements.
 ## 14. Repeat-Until Loops
 
 Example:
