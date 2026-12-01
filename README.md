@@ -1,83 +1,142 @@
+# CoreLang Compiler — CMP(N)403
 
-# CMPN403 - Compiler Project
+A custom statically typed, procedural and object-oriented language compiler for the Languages and Compilers course at Cairo University, Faculty of Engineering.
 
-A compiler for a custom object-oriented programming language,
-developed as part of the CMP(N)403 Languages and Compilers course
-at Cairo University, Faculty of Engineering.
+**Current checkpoint:** December 1, 2026 — language specification, token specification and CFG documented and merged into `dev`. Full lexer/parser implementation is next. The existing executable is only a working integration foundation, not a complete compiler.
 
-## Project Overview
+Repository: [1Ferwiz/CMPN403-Compiler](https://github.com/1Ferwiz/CMPN403-Compiler) (private).
 
-The project implements a compiler frontend using Flex and GNU
-Bison with C++17, supporting both procedural and object-oriented
-programming constructs.
+## Contents
 
-The compiler will perform lexical analysis, syntax analysis,
-semantic analysis, symbol table management, and intermediate
-code generation using quadruples.
+- [Start here](#start-here)
+- [Project scope and decisions](#project-scope-and-decisions)
+- [Documentation](#documentation)
+- [Architecture and repository structure](#architecture-and-repository-structure)
+- [Development environment setup](#development-environment-setup)
+- [Build and test](#build-and-test)
+- [How to continue implementation](#how-to-continue-implementation)
+- [Git workflow](#git-workflow)
+- [Phase II roadmap](#phase-ii-roadmap)
+- [Troubleshooting](#troubleshooting)
 
-## CoreLang
+## Start here
 
-CoreLang is our custom statically typed programming language
-supporting procedural and object-oriented programming.
+New teammates should follow this order:
 
-Source files use the `.core` extension.
+1. Accept the repository collaboration invitation.
+2. Complete the [environment setup](#development-environment-setup).
+3. Clone the repository, switch to `dev`, and pull its latest changes.
+4. Run `make clean`, `make -j`, and `make test` from the repository root in Ubuntu.
+5. Read `docs/language_spec.md`, `docs/tokens.md`, and `docs/grammar.md` in that order.
+6. Read the existing `src/main.cpp`, `src/lexer.l`, `src/parser.y`, and `Makefile`.
+7. Coordinate task ownership with the team and create a feature branch from `dev`.
+8. Follow the [implementation roadmap](#how-to-continue-implementation). Do not redesign the agreed language independently.
 
-The language specification is available in
-[docs/language_spec.md](docs/language_spec.md).
-## Technology Stack
+### Current status
 
-| Technology | Purpose |
+| Milestone | Status |
 |---|---|
-| C++17 | Compiler implementation |
-| Flex | Lexical analyzer generator |
-| GNU Bison | Syntax analyzer generator |
-| G++ | C++ compiler |
-| GNU Make | Build automation |
-| GDB | Debugging |
-| WSL 2 / Ubuntu 24.04 LTS | Development environment |
-| Visual Studio Code | Code editor |
-| Git and GitHub | Version control and collaboration |
-| Python 3 | Optional testing tools and GUI |
+| Toolchain selection, WSL setup, GitHub repository | Completed |
+| Initial Flex/Bison/C++17 integration | Completed and smoke-tested |
+| University requirements and previous project reference analysis | Completed |
+| CoreLang language design and `.core` extension | Completed |
+| Language specification | Completed and merged |
+| Token specification (59 named tokens) | Completed and merged |
+| Complete CFG documentation | Completed and merged; Bison validation pending |
+| Full Flex scanner | Pending |
+| Full Bison parser | Pending |
+| Line/column tracking and lexical diagnostics | Pending |
+| Comprehensive Phase I tests | Pending |
+| Symbol table, semantic analysis, quadruples | Phase II — pending |
+| Optional semantic features and GUI | Pending / scope dependent |
 
-## Project Phases
+### Work already merged
 
-### Phase I - Week 11
+| Commit | Purpose |
+|---|---|
+| `a7ff574` | Initial compiler foundation |
+| `5a60e87` | Setup/onboarding documentation checkpoint |
+| `6380913` | CoreLang language specification, demo and `.core` test extensions |
+| `34a863f` | Language-spec merge into dev |
+| `b28681c` | Token definitions, complete CFG and do-while language update |
+| `569755e` | Grammar-design merge into dev |
 
-- Language specification
-- Token definitions
-- Lexical analysis
-- Syntax analysis
-- Lexer and parser testing
+These are historical checkpoint references, not instructions to reset to old commits. Always work from the latest `origin/dev`. At this checkpoint `dev` contains the design work; `main` remains the stable foundation.
 
-### Phase II - Week 14
+## Project scope and decisions
 
-- Symbol table and scope management
-- Semantic analysis
-- Syntax error handling
-- Intermediate code generation (quadruples)
-- Class and object semantic analysis
-- Final testing and documentation
-- Optional bonus features
+### Course deliverables
 
-## Planned Language Features
+| Phase | Target course week | Work |
+|---|---|---|
+| I | Week 11 | Lex/Flex and Yacc/Bison sources implementing lexical and syntax analysis of the designed language |
+| II | Week 14 | Extensible symbol table, semantic checks, quadruple generation, syntax error handling, final testing and documentation |
 
-- Variable and constant declarations
-- Arithmetic and logical expressions
-- Assignment statements
-- If-else statements
-- While loops
-- Repeat-until loops
-- For loops
-- Switch statements
-- Nested blocks and scopes
-- Functions
-- Classes and objects
-- Class attributes and methods
-- Object instantiation
-- Member access and modification
-- Method invocation
+The final compiler is expected to accept a source file and display corresponding quadruples, syntax errors, semantic errors and the symbol table. Lexical diagnostics and semantic warnings are also planned. The final report should describe the project, tools, tokens, quadruple operations and supported class/object syntax, including class-related tokens and quadruples. Consult the instructor's current project document for authoritative grading and submission instructions.
 
-## Project Structure
+### Language decisions
+
+CoreLang uses `.core` source files, explicit static types and C++-inspired syntax. It is a custom language, not a subset guaranteed to behave like C++.
+
+- Primitive types: `int`, `float`, `bool`, `string`; `void` only for returns. Class names are object types.
+- Variables, constants, arithmetic/relational/logical expressions, assignments, compound assignments, standalone prefix/postfix updates.
+- `if`, `else`, `while`, `repeat-until`, `for`, `switch`, and additional `do-while`; `break`, `continue`, `return`.
+- Nested lexical scopes, declaration-before-use, shadowing across scopes, no duplicate declarations in one scope. Global executable statements are allowed; `main()` is not required.
+- Classes, primitive attributes, methods, object construction directly through declarations, dot access, and `this` inside methods/constructors. No `new` keyword. All members publicly accessible.
+- Constructors: planned bonus, one per class, no overloading; constructor syntax already documented.
+- Ordinary variables without initializers remain uninitialized, including globals. Primitive object attributes receive default values (0, 0.0, false, empty string) unless initialized otherwise.
+- Conditions require `bool`. Logical AND/OR short-circuit. Implicit int-to-float conversion is a planned bonus; no implicit narrowing.
+- Assignments and increment/decrement are not general expressions. Switch accepts signed integer literal labels, optional last default, and fall-through.
+- Arrays, square brackets, pointers, explicit allocation, inheritance, polymorphism, overloading, object copying and object-valued function parameters/returns are outside the initial scope.
+
+Example of the target language (not yet accepted by the current executable):
+
+```cpp
+class Student {
+    int grade;
+
+    Student(int grade) {
+        this.grade = grade;
+    }
+
+    int getGrade() {
+        return this.grade;
+    }
+};
+
+Student s(90);
+int result = s.getGrade();
+```
+
+## Documentation
+
+| File | What it defines | Read before |
+|---|---|---|
+| [Language specification](docs/language_spec.md) | Language syntax, behavior, scope, type rules, OOP and semantic requirements | Any implementation task |
+| [Token specification](docs/tokens.md) | Token names, regex patterns, values, comments, locations, errors | Lexer and parser work |
+| [Context-free grammar](docs/grammar.md) | Formal productions, precedence, statements, classes and parser guidelines | Parser work and syntax tests |
+| [Demo program](examples/demo.core) | Representative target program containing classes, constructors, expressions and control flow | Integration testing |
+
+The three design documents are the implementation contract. If a grammar conflict or inconsistency requires a change, discuss it with the team and update the relevant documents and tests together. The CFG has not yet been validated by generating the actual complete Bison parser.
+
+The previous year's project was studied as a reference for procedural syntax and compiler organization. We chose C++17 rather than its C implementation, and added the class/object features required this year. Do not assume the previous implementation supports OOP or every token it defines. No previous-year source archive is required to build this repository; follow course rules on reuse and attribution.
+
+## Architecture and repository structure
+
+```text
+.core source file
+      |
+      v
+Flex scanner (src/lexer.l) -- typed tokens + locations --> Bison parser (src/parser.y)
+                                                              |
+                                       Phase II: semantic actions / analysis
+                                                              |
+                                    symbol table, diagnostics, quadruples
+```
+
+`src/main.cpp` opens the input file, assigns Flex's `yyin`, constructs `compiler::Parser`, invokes `parse()`, closes the file and returns the parser result. The scanner returns `compiler::Parser::symbol_type` through `yylex()` using generated token constructors. Bison uses `lalr1.cc`, namespace `compiler`, parser class `Parser`, variant semantic values, detailed syntax errors and full LAC. Locations are planned but not implemented yet.
+
+The planned approach is modular syntax-directed translation using Bison semantic actions and separate semantic/symbol/IR helpers in Phase II. No AST, executable machine code generator or external runtime is required by the current plan. Revisit architecture if testing demonstrates a genuine need.
 
 ```text
 CMPN403-Compiler/
@@ -90,134 +149,93 @@ CMPN403-Compiler/
 │   ├── parser.y
 │   └── main.cpp
 ├── docs/
-│   └── language_spec.md
+│   ├── language_spec.md
+│   ├── tokens.md
+│   └── grammar.md
 ├── examples/
+│   └── demo.core
 ├── tests/
 │   ├── valid/
+│   │   └── basic.core
 │   └── invalid/
-└── build/
+│       └── missing_semicolon.core
+└── build/                 # generated locally; ignored by Git
 ```
 
-The `build/` directory is generated automatically and is not
-tracked by Git.
+Placeholder `.gitkeep` files may also be present. Never edit generated `build/lexer.cpp`, `build/parser.cpp`, or `build/parser.hpp` directly. Make regenerates them from the source definitions. `.core` files are source files and must remain trackable; the old crash-dump ignore pattern `*.core` was removed deliberately.
 
-# Development Environment Setup
+### Technology stack
 
-The recommended development environment is Ubuntu 24.04 LTS
-running through WSL 2 on Windows.
+| Technology | Purpose | Tested foundation version |
+|---|---|---|
+| WSL 2 / Ubuntu | Linux development on Windows | Ubuntu 24.04.4 LTS |
+| G++ / GCC | C++17 compiler | 13.3.0 |
+| Flex | Scanner generator | 2.6.4 |
+| GNU Bison | Parser generator | 3.8.2 |
+| GNU Make | Build automation | 4.3 |
+| GDB | Debugging | 15.1 |
+| Git | Version control | 2.43.0 |
+| Python 3 | Optional testing / GUI tools | 3.12.3 |
+| VS Code + WSL + C/C++ | Editor and remote development | — |
 
-Developers already using Ubuntu natively can skip the WSL
-installation and proceed directly to installing dependencies.
+Exact patch versions are not required. Use C++17-capable G++, Bison 3.8+ and GNU Make 4.3+ (the Makefile uses grouped targets). Python is not required by the current build. WSL was chosen to give the team a consistent Linux toolchain; native Ubuntu users can skip WSL setup. No MSYS2, MinGW, Node.js or extra parser library is required.
 
-## 1. Accept the GitHub Invitation
+## Development environment setup
 
-This is a private repository.
+### 1. Repository access
 
-Before cloning, make sure you have accepted the GitHub
-collaboration invitation sent by the repository owner.
+Accept the GitHub collaboration invitation using your own GitHub account. Open the [private repository](https://github.com/1Ferwiz/CMPN403-Compiler) to verify access. Contact the repository owner if you cannot access it.
 
-Repository:
-https://github.com/1Ferwiz/CMPN403-Compiler
+### 2. Install WSL 2 and Ubuntu (Windows users)
 
-## 2. Install WSL 2 and Ubuntu
-
-Open Windows PowerShell and check whether WSL is already installed:
+In Windows PowerShell:
 
 ```powershell
 wsl --status
 wsl --list --verbose
 ```
 
-If Ubuntu is already installed and its WSL version is 2,
-skip the installation.
-
-Otherwise, open PowerShell as Administrator and run:
+If Ubuntu is already installed under WSL 2, skip installation. Otherwise open PowerShell as Administrator:
 
 ```powershell
 wsl --install -d Ubuntu-24.04
 ```
 
-Restart Windows if requested.
-
-Open Ubuntu from the Windows Start menu and create your Linux
-username and password if prompted.
-
-Verify the installation from PowerShell:
+Restart Windows if requested. Open Ubuntu from the Start menu and set your own Linux username and password. Verify:
 
 ```powershell
 wsl --version
 wsl --list --verbose
 ```
 
-Make sure Ubuntu is using WSL version 2.
-
-If your Ubuntu distribution is using WSL 1, convert it using
-its actual distribution name:
+If Ubuntu uses WSL 1, convert it using the exact distro name listed:
 
 ```powershell
 wsl --set-version Ubuntu-24.04 2
 ```
 
-The distribution name may be `Ubuntu` instead of `Ubuntu-24.04`.
-Use the name displayed by `wsl --list --verbose`.
+If the distribution name differs, substitute it. [Official WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install).
 
-Official documentation:
-https://learn.microsoft.com/en-us/windows/wsl/install
+### 3. Install VS Code and WSL extension
 
-## 3. Install Visual Studio Code
-
-Download and install Visual Studio Code on Windows:
-
-https://code.visualstudio.com/
-
-Install the Microsoft WSL extension from Windows PowerShell:
+Install [Visual Studio Code](https://code.visualstudio.com/) on Windows. From Windows PowerShell (or the Extensions panel):
 
 ```powershell
 code --install-extension ms-vscode-remote.remote-wsl
 ```
 
-Alternatively, install the WSL extension from the VS Code
-Extensions panel.
+Do not install a separate Linux VS Code GUI inside WSL. Native Ubuntu users can install VS Code normally and do not need the WSL extension.
 
-Do not install a separate Linux version of VS Code inside WSL.
+### 4. Install dependencies inside Ubuntu
 
-## 4. Install Development Dependencies
-
-Open Ubuntu from the Start menu or Windows PowerShell:
-
-```powershell
-wsl
-```
-
-All remaining Bash commands should be executed inside Ubuntu,
-not Windows PowerShell.
-
-Update the package index:
+Open Ubuntu (or `wsl -d Ubuntu-24.04` using the actual distro name). All following Bash commands run inside Ubuntu, not PowerShell.
 
 ```bash
 sudo apt update
-```
-
-Install the required development tools:
-
-```bash
 sudo apt install -y build-essential flex bison gdb git python3 openssh-client
 ```
 
-This installs:
-
-- GCC and G++
-- GNU Make
-- Flex
-- GNU Bison
-- GDB
-- Git
-- Python 3
-- OpenSSH client
-
-## 5. Verify the Development Tools
-
-Run:
+Verify:
 
 ```bash
 cat /etc/os-release
@@ -231,491 +249,317 @@ git --version
 python3 --version
 ```
 
-The project foundation was successfully built and tested using:
+### 5. Configure Git identity
 
-| Tool | Tested Version |
-|---|---|
-| Ubuntu | 24.04.4 LTS |
-| G++ | 13.3.0 |
-| GCC | 13.3.0 |
-| Flex | 2.6.4 |
-| GNU Bison | 3.8.2 |
-| GNU Make | 4.3 |
-| GDB | 15.1 |
-| Git | 2.43.0 |
-| Python | 3.12.3 |
-
-Exact patch versions do not need to match.
-
-The compiler requires C++17 support, Bison 3.8 or newer,
-and GNU Make 4.3 or newer.
-
-## 6. Configure Git
-
-Configure your own name and email inside Ubuntu:
+Use your own name and GitHub-associated email (or GitHub-provided noreply email):
 
 ```bash
 git config --global user.name "Your Full Name"
 git config --global user.email "your-email@example.com"
-```
-
-Use your own GitHub-associated email address.
-
-Verify the configuration:
-
-```bash
 git config --global user.name
 git config --global user.email
 ```
 
-## 7. Configure GitHub SSH Authentication
+### 6. Set up GitHub SSH authentication
 
-SSH is the recommended authentication method for this project.
-
-### Check Existing SSH Keys
+Check for existing keys and test authentication:
 
 ```bash
 ls -la ~/.ssh
-```
-
-Test whether GitHub authentication already works:
-
-```bash
 ssh -T git@github.com
 ```
 
-If authentication succeeds, skip to the repository cloning step.
-
-### Generate an SSH Key
-
-If you do not already have a suitable SSH key, generate one:
+If it already authenticates as the correct GitHub account, skip key generation. Otherwise, generate a key only if you do not have a suitable existing one:
 
 ```bash
 ssh-keygen -t ed25519 -C "$(git config --global user.email)"
 ```
 
-Press Enter to accept the default file location.
-
-A passphrase is recommended for additional security.
-
-Never overwrite an existing SSH key without checking it first.
-
-### Start the SSH Agent
+Accept the default path if it is unused. Never overwrite an existing key unintentionally. A passphrase is recommended.
 
 ```bash
 eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/id_ed25519
-```
-
-### Copy the Public Key
-
-```bash
 cat ~/.ssh/id_ed25519.pub
 ```
 
-Alternatively, copy it directly to the Windows clipboard:
+On WSL, you can optionally copy the public key with `clip.exe < ~/.ssh/id_ed25519.pub`.
 
-```bash
-clip.exe < ~/.ssh/id_ed25519.pub
-```
-
-Only copy the public key ending in `.pub`.
-Never share the private key.
-
-### Add the Key to GitHub
-
-1. Open https://github.com/settings/keys
-2. Click New SSH key.
-3. Enter a descriptive title, such as WSL Ubuntu.
-4. Select Authentication Key.
-5. Paste the public key.
-6. Click Add SSH key.
-
-### Verify Authentication
+Open [GitHub SSH settings](https://github.com/settings/keys), select **New SSH key**, choose Authentication Key, paste the public key and save. Only share the `.pub` file, never the private key.
 
 ```bash
 ssh -T git@github.com
 ```
 
-If prompted to trust the GitHub SSH host, verify its fingerprint
-against GitHub's official documentation before accepting:
+If prompted about GitHub's host key, compare the fingerprint with [GitHub's official fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) before accepting. Successful authentication reports `Hi USERNAME! You've successfully authenticated, but GitHub does not provide shell access.` The shell-access message and exit status 1 are normal for this authentication test. Confirm that USERNAME is your account.
 
-https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+### 7. Clone and switch to dev
 
-Successful authentication should produce a message similar to:
-
-```text
-Hi USERNAME! You've successfully authenticated,
-but GitHub does not provide shell access.
-```
-
-The message about shell access is normal.
-
-## 8. Clone the Repository
-
-Keep the project inside the Linux filesystem for better
-compatibility with Linux development tools.
+Inside Ubuntu, keep the repository in the Linux filesystem rather than `/mnt/c/`:
 
 ```bash
-cd ~
-mkdir -p projects
-cd projects
-
+mkdir -p ~/projects
+cd ~/projects
 git clone git@github.com:1Ferwiz/CMPN403-Compiler.git
-
 cd CMPN403-Compiler
-```
-
-Avoid cloning the repository under `/mnt/c/` when developing
-with WSL.
-
-Verify the repository:
-
-```bash
+git switch dev
+git pull --ff-only origin dev
 pwd
 git remote -v
 git status
 ```
 
-Switch to the development branch:
+If already cloned, do not clone again; navigate to your existing repository, ensure your work is committed or safely stashed, then update `dev`.
 
-```bash
-git switch dev
-git pull --ff-only origin dev
-```
-
-## 9. Open the Project in VS Code
-
-From the Ubuntu terminal, inside the project directory:
+### 8. Open VS Code in WSL
 
 ```bash
 code .
 ```
 
-On the first launch, VS Code will automatically install its
-server component inside Ubuntu.
-
-Make sure the bottom-left corner of VS Code displays:
-
-```text
-WSL: Ubuntu
-```
-
-The distribution name may vary depending on your installation.
-
-Open the VS Code integrated terminal using Ctrl + `.
-
-Install the Microsoft C/C++ extension:
+The first launch installs the VS Code server inside Ubuntu. Confirm the bottom-left indicator says `WSL: Ubuntu` (the distro name may vary). Open the integrated terminal using Ctrl + backtick. Install Microsoft C/C++ into the WSL environment through the Extensions panel (Install in WSL), or run in the connected terminal:
 
 ```bash
 code --install-extension ms-vscode.cpptools
 ```
 
-Alternatively, use the Extensions panel and select
-Install in WSL.
+[VS Code WSL documentation](https://code.visualstudio.com/docs/remote/wsl).
 
-Official VS Code WSL documentation:
-https://code.visualstudio.com/docs/remote/wsl
+## Build and test
 
-# Building the Compiler
-
-Run all build commands from the root of the repository
-inside Ubuntu.
-
-## Build
+Run from the repository root in Ubuntu:
 
 ```bash
-make
-```
-
-Alternatively, build in parallel:
-
-```bash
+make clean
 make -j
+make test
 ```
 
-The build process:
+`make` also works for a non-parallel incremental build. Bison first generates the parser and header, Flex generates the scanner using that header, and G++ compiles these with `src/main.cpp`. Output is `build/compiler`. `make clean` removes the generated build directory. Additional Bison-generated headers may be present.
 
-1. Bison generates the C++ parser and parser header.
-2. Flex generates the lexical analyzer.
-3. G++ compiles the generated files and compiler source code.
-4. The executable is created inside `build/`.
-
-Generated files:
-
-```text
-build/
-├── compiler
-├── lexer.cpp
-├── parser.cpp
-└── parser.hpp
-```
-
-Additional Bison-generated headers may also be present.
-
-## Run
-
-```bash
-./build/compiler <source-file>
-```
-
-Example:
+Run the current valid example:
 
 ```bash
 ./build/compiler tests/valid/basic.core
+echo $?
 ```
 
-Expected output for the initial integration test:
+Expected at the foundation checkpoint:
 
 ```text
 Variable declaration: x
 Parsing successful.
+0
 ```
 
-## Test
-
-Run the automated integration tests:
+Run the invalid smoke test:
 
 ```bash
-make test
+./build/compiler tests/invalid/missing_semicolon.core
+echo $?
 ```
 
-The tests include both valid and invalid source programs.
-
-The invalid test intentionally produces a syntax error.
-This is expected and does not mean the test suite failed.
-
-Expected final message:
+Expected:
 
 ```text
-All integration tests passed.
+Parser: syntax error, unexpected end of file, expecting ;
+Parsing failed.
+1
 ```
 
-## Clean
+`make test` runs both and verifies the invalid case returns 1. The final message should be `All integration tests passed.` The intentional syntax error is expected. Exact diagnostic wording may change once the full parser is implemented.
 
-Remove all generated files:
+**Important:** the current parser accepts exactly one declaration shaped like `int x;`. The full demo is a target program, not a passing test at this checkpoint:
 
 ```bash
-make clean
+./build/compiler examples/demo.core
 ```
 
-## Clean Rebuild
+This is expected to fail until the complete lexer and parser are implemented. Do not treat the current two passing smoke tests as proof of complete Phase I support.
 
-```bash
-make clean
-make -j
-make test
+The current command-line interface takes exactly one input filename. File-open or argument errors return 1; otherwise the program returns Bison's parser result (normally 0 for success, 1 for parse failure, 2 for memory exhaustion).
+
+## How to continue implementation
+
+### Recommended task order
+
+The next milestone is full Phase I implementation. Assign owners as a team; the following roles and branch names are suggestions, not assigned responsibilities.
+
+| Order | Task | Main files | Completion condition |
+|---|---|---|---|
+| 1 | Shared token and location interface | `src/parser.y`, `src/lexer.l`, `src/main.cpp` if needed | Consistent token constructors and signatures; clean baseline build |
+| 2 | Complete lexer | `src/lexer.l` | All documented tokens, comments, locations and lexical failures |
+| 3 | Complete grammar | `src/parser.y` | All documented productions; zero Bison conflicts |
+| 4 | Diagnostics and integration | shared source files | Clear error locations; nonzero exit for invalid input |
+| 5 | Comprehensive tests | `tests/`, `examples/`, `Makefile` | Full valid/invalid syntax coverage and demo accepted |
+| 6 | Phase I review | documentation and source | Clean build from fresh clone; team review and submission preparation |
+
+### A. Shared lexer/parser contract — coordinate first
+
+The Bison parser owns token declarations. Flex depends on its generated `parser.hpp`; the lexer and parser cannot independently choose token names or constructor signatures.
+
+1. Add the 59 documented named token definitions to `parser.y` (23 keywords, 4 identifiers/literals, 23 operators, 7 delimiters, 2 scanner-control tokens). Boolean values are keyword tokens. Bison may also have internal symbols not counted here.
+2. Rename the current `INT` token to `INT_TYPE` consistently in both files. Preserve `END` as token number 0.
+3. Use `std::string` values for `IDENTIFIER`, `INT_LITERAL`, `FLOAT_LITERAL`, `STRING_LITERAL`; other documented tokens carry no extra semantic value.
+4. Enable Bison `%locations` and coordinate the lexer location argument and the parser error callback signature. Update all token-constructor calls together. Preserve a working minimal grammar until the full rules land.
+5. Build and test the shared interface before separate lexer and parser branches diverge.
+
+Suggested first PR: `feature/token-interface`. After merging it, lexer and parser owners can branch from the same `dev` checkpoint. Alternatively, use one integration branch if the team prefers to avoid overlapping edits. Do not start separate conflicting changes to the shared interface.
+
+### B. Lexer owner
+
+Suggested branch: `feature/lexer`.
+
+Read `docs/tokens.md` in full. Implement all keyword, identifier, literal, operator and delimiter rules. Use longest-match behavior and put keywords before identifiers; handle multi-character operators, strings and comments correctly. Use a Flex start condition for multiline comments. Track one-based line/column locations across tokens, whitespace and comments (including EOF and error locations). Reject unsupported characters, invalid escapes, unterminated strings and comments. Never silently skip invalid input. Report the lexical error and propagate failure. Preserve original literal spelling for future semantic conversion.
+
+A lexer-only token trace/test driver may be useful for checking the complete scanner before the full grammar is merged; coordinate it with the team. The minimal parser cannot validate every scanner token on its own.
+
+### C. Parser owner
+
+Suggested branch: `feature/parser`.
+
+Read `docs/grammar.md` in full. Translate productions into Bison rules; use `%empty` for epsilon and retain the start symbol `program`. Cover global items, declarations, functions, classes, constructors, references, calls, all control flow, nested blocks and expression precedence. Use the documented grammar levels for precedence and associativity. Class names remain `IDENTIFIER`; class existence is a semantic issue, not a lexer issue. Keep Phase I primarily syntactic; do not introduce Phase II symbol-table side effects prematurely.
+
+Enable strict conflict checks in the Bison build rule (planned Makefile enhancement, not present yet):
+
+```text
+--warnings=all -Wcounterexamples -Werror=conflicts-sr -Werror=conflicts-rr
 ```
 
-# Git Workflow
+Resolve conflicts instead of suppressing them with `%expect`. An actual complete Bison generation with zero shift/reduce and reduce/reduce conflicts is a required internal milestone. If changes are needed, synchronize the CFG document and tests.
 
-## Branch Structure
+### D. Testing owner and integration
+
+Suggested branch: `feature/phase1-tests`.
+
+Prepare separate focused `.core` fixtures for valid and invalid syntax. Add them to automated testing when their corresponding implementation is available. Include at least:
+
+| Area | Examples to test |
+|---|---|
+| Lexing | All tokens, keyword/identifier distinction, longest match, strings/escapes, multiline comments, EOF, invalid characters |
+| Declarations | Initialized/uninitialized variables, multiple declarators, constants, invalid missing expressions |
+| Expressions | Precedence, unary signs, nested calls, parentheses, rejection of chained assignment / updates inside expressions |
+| Control flow | If/else-if, while, do-while, repeat-until, for with optional clauses, switch cases/default, nested blocks |
+| Functions | Typed parameters, calls, recursion syntax, returns; reject prototypes and nested ordinary functions |
+| OOP | Classes, attributes, methods, direct object declaration, constructors, `this`, dot access; reject missing class semicolon and unsupported member chains |
+| Diagnostics | Missing punctuation, unexpected token/EOF, lexical errors, line and column accuracy |
+| Integration | Full `examples/demo.core` and a focused do-while case |
+
+Separate syntax-invalid inputs from semantic-invalid inputs. For example:
+
+```cpp
+int x;
+int y = x;
+```
+
+This is valid syntax and must be accepted by a complete Phase I parser, but Phase II must detect uninitialized use. Similarly, `UnknownClass obj;` is syntactically valid and semantically invalid. `int x = ;` is syntactically invalid. Do not expect semantic checking before Phase II. Later consider separate semantic test directories or metadata.
+
+### Phase I definition of done
+
+- All required language syntax plus documented extra do-while and constructor syntax implemented.
+- Lexer/parser token contract matches documentation; line/column diagnostics work.
+- Clean `make clean && make -j && make test` succeeds using the team toolchain.
+- Bison reports no unresolved grammar conflicts; no rules are silently disabled.
+- Valid syntax fixtures and demo parse successfully; invalid fixtures fail with useful diagnostics and nonzero exit.
+- Documentation matches implemented behavior. Review source files and tests via pull requests; prepare Lex/Yacc source deliverables according to the course instructions.
+
+## Git workflow
 
 | Branch | Purpose |
 |---|---|
-| main | Stable and tested versions |
-| dev | Integration and ongoing development |
-| feature/* | Individual development tasks |
-| fix/* | Bug fixes |
-| docs/* | Documentation changes |
+| `main` | Stable tested milestones / release checkpoints |
+| `dev` | Integration branch, latest team work |
+| `feature/*` | Individual implementation tasks |
+| `fix/*`, `docs/*` | Fixes and documentation tasks |
 
-Do not develop directly on the main branch.
-
-## Start a New Task
-
-First, update the development branch:
+Do not develop directly on `main` or `dev`. Agree file ownership before editing shared source. Start each new task from latest `dev`:
 
 ```bash
 git switch dev
 git pull --ff-only origin dev
-```
-
-Create a new branch for your assigned task:
-
-```bash
 git switch -c feature/task-name
+git status
 ```
 
-Examples:
+Replace `task-name` with your real task. If a branch already exists remotely, fetch and switch to that branch rather than recreating it.
 
-```text
-feature/lexer
-feature/parser
-feature/class-grammar
-feature/symbol-table
-feature/semantic-analysis
-feature/quadruples
-feature/tests
-docs/language-spec
-```
-
-## Commit Changes
-
-Before committing, build and test your changes:
+Before committing:
 
 ```bash
 make clean
 make -j
 make test
-```
-
-Review your changes:
-
-```bash
 git status
 git diff
-```
-
-Stage and commit:
-
-```bash
-git add .
-git commit -m "feat: describe your changes"
-```
-
-Use meaningful commit messages.
-
-Suggested prefixes:
-
-| Prefix | Purpose |
-|---|---|
-| feat | New feature |
-| fix | Bug fix |
-| docs | Documentation |
-| test | Tests |
-| refactor | Code restructuring |
-| chore | Setup and maintenance |
-
-## Push Your Branch
-
-```bash
+git diff --check
+# Stage only your intended files, for example:
+git add src/lexer.l
+git diff --cached --check
+git diff --cached --stat
+git commit -m "feat: implement scanner rules"
 git push -u origin feature/task-name
 ```
 
-Open a pull request on GitHub with:
+Use meaningful prefixes (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`). Adjust the staged files, message and branch to your task. Open a GitHub pull request with **base `dev`**, compare your feature branch. Include summary, tests and any known limitations. Request team review before merging; the previous documentation PRs used merge commits. Never force-push shared branches.
 
-- Base branch: `dev`
-- Compare branch: your feature branch
-
-Describe your changes and how they were tested.
-
-After review and approval, merge the pull request into `dev`.
-
-## Update Your Feature Branch
-
-When new changes are merged into `dev`:
+To incorporate changes while on your feature branch with a clean working tree:
 
 ```bash
 git fetch origin
 git merge origin/dev
 ```
 
-Resolve any conflicts, then rebuild and test before pushing.
-
-# Development Guidelines
-
-- Use C++17.
-- Keep compiler components modular.
-- Use meaningful names for variables and functions.
-- Keep grammar rules readable.
-- Avoid unnecessary external dependencies.
-- Add tests for new language features.
-- Test valid and invalid source programs.
-- Update documentation when language syntax changes.
-- Do not commit generated files or compiled executables.
-- Do not commit credentials or private SSH keys.
-- Coordinate changes to shared grammar and lexer files.
-- Review changes before merging into the development branch.
-
-# Troubleshooting
-
-## Command Not Found: flex or bison
+Resolve conflicts collaboratively, rebuild, test and push. If unsure about a conflict, ask the owner rather than overwriting their changes. After your PR is merged:
 
 ```bash
-sudo apt update
-sudo apt install -y flex bison
+git switch dev
+git pull --ff-only origin dev
+git status
 ```
 
-## SSH Permission Denied (publickey)
+Merge stable milestones from `dev` into `main` through a reviewed PR when the team agrees; then synchronize `dev` with `main` if needed. Do not reset or discard teammates' work to make branches match.
 
-Check that your public SSH key is registered on GitHub.
+## Phase II roadmap
 
-Start the SSH agent and load your key if needed:
+Begin after the Phase I syntax baseline is stable. Design interfaces collaboratively before implementation; filenames and exact quadruple operations are not finalized.
 
-```bash
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-ssh -T git@github.com
+- Extensible symbol table: variables, constants, parameters, functions, classes, attributes, methods, objects; nested scope tracking and appropriate name resolution. Prefer C++ standard containers rather than arbitrary fixed-size arrays.
+- Semantic analysis: duplicate declarations, type misuse, reads before initialization, unused-variable detection, duplicate classes in one scope, undeclared classes/objects, undeclared attributes/methods, attribute assignment compatibility, method argument count/types. Report unused variables as warnings per language design. Handle control-flow initialization conservatively; a single linear initialization flag is not sufficient for all branches.
+- Additional planned checks: constant modification, undeclared variables/functions, return and call validation, break/continue context, switch duplicates, duplicate class members, `this` and constructor validation.
+- Quadruples: `(operator, argument1, argument2, result)` for expressions, assignments, jumps, calls/returns, class/object operations, attributes, methods and constructors. Coordinate labels, temporaries, backpatching, short-circuit behavior and loop/switch control flow. The final instruction set is not yet defined.
+- Bonuses: constructor semantics, optional int-to-float conversion quadruples, additional checks and possibly GUI after mandatory work is stable. Do not assume any optional feature guarantees bonus marks.
+- Final report, complete tests, final outputs and review against the course specification.
+
+Example of illustrative future quadruples for `int x = 5 + 2 * 3;` (not current output or a finalized instruction set):
+
+```text
+(MUL, 2, 3, t1)
+(ADD, 5, t1, t2)
+(ASSIGN, t2, _, x)
 ```
 
-## Repository Not Found
+## Development guidelines
 
-Make sure you accepted the collaboration invitation and are
-authenticated using the correct GitHub account.
+Use C++17 and modular code; keep grammar productions readable. Avoid unnecessary dependencies and broad unrelated refactors. Coordinate shared interfaces and document changes. Add valid/invalid tests for every new feature. Do not commit generated files, binaries, credentials, private SSH keys or editor-specific local settings. Keep `.core` fixtures tracked. Preserve course-required functionality and distinguish mandatory work from bonuses.
 
-## Makefile: Missing Separator
+## Troubleshooting
 
-Makefile recipe commands must begin with a real TAB character,
-not spaces.
-
-## Build Errors After Pulling Changes
-
-Try a clean rebuild:
-
-```bash
-make clean
-make -j
-make test
-```
-
-## VS Code Is Not Connected to WSL
-
-Open Ubuntu, navigate to the project directory, and run:
-
-```bash
-code .
-```
-
-Verify the WSL indicator in the bottom-left corner of VS Code.
-
-## Compiler Cannot Open a Source File
-
-Make sure you are inside the repository root and the input
-file exists.
-
-```bash
-pwd
-ls tests/valid/
-```
-
-# Current Implementation
-
-The initial compiler foundation supports a minimal integer
-variable declaration to verify the integration between Flex,
-Bison and C++17.
-
-The complete language specification, lexical analyzer, and
-grammar will be implemented during Phase I.
-
-Symbol table management, semantic analysis and quadruple
-generation will be implemented during Phase II.
-
-# Project Status
-
-| Milestone | Status |
+| Problem | What to do |
 |---|---|
-| Technology selection | Completed |
-| Development environment setup | Completed |
-| GitHub repository setup | Completed |
-| Flex/Bison/C++17 integration | Completed |
-| Phase I - Language design | Pending |
-| Phase I - Lexer | Pending |
-| Phase I - Parser | Pending |
-| Phase I - Testing | Pending |
-| Phase II | Pending |
+| `flex` or `bison` not found | Inside Ubuntu: `sudo apt update` then `sudo apt install -y flex bison` |
+| Bison version too old / Make grouped targets fail | Check `bison --version` and `make --version`; use the recommended Ubuntu toolchain |
+| `Permission denied (publickey)` | Verify SSH account/key, run `eval "$(ssh-agent -s)"`, `ssh-add ~/.ssh/id_ed25519`, `ssh -T git@github.com` |
+| Repository not found | Accept invitation; verify correct GitHub account and remote URL |
+| Makefile missing separator | Recipe lines must begin with a real TAB, not spaces |
+| `parser.hpp` missing | Build using `make` from root; do not compile lexer manually before Bison generates its header |
+| Token constructor / `make_...` errors | Check lexer token names and values against parser declarations; coordinate `%locations` signatures; clean rebuild |
+| Build errors after pulling | Run `make clean && make -j && make test` |
+| VS Code not connected to WSL | Open Ubuntu, go to repository root, run `code .`, verify WSL indicator |
+| Source file cannot be opened | Check `pwd`, source path, and `ls tests/valid/` |
+| New `.core` file missing from Git status | Run `git check-ignore -v path/to/file.core`; do not reintroduce `*.core` ignore pattern |
+| Full demo fails at initial checkpoint | Expected until the full grammar and scanner are integrated |
+| `git pull --ff-only` fails | Local branch diverged; inspect `git status` and `git log --oneline --graph --all`; coordinate before resolving, do not reset blindly |
 
-## Course Information
+## Course information
 
-- University: Cairo University
-- Faculty: Faculty of Engineering
-- Course: CMP(N)403 - Languages and Compilers
+Cairo University — Faculty of Engineering — CMP(N)403 Languages and Compilers. Consult the current course project document for authoritative requirements and submission details. Team assignments are coordinated separately.
