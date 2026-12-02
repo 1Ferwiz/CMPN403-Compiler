@@ -12,17 +12,25 @@ BUILD_DIR := build
 CXXFLAGS := -std=c++17 -Wall -Wextra -g
 CPPFLAGS := -I$(BUILD_DIR)
 
-# Output executable
+# Bison flags
+BISONFLAGS := --warnings=all \
+              -Wcounterexamples \
+              -Werror=conflicts-sr \
+              -Werror=conflicts-rr
+
+# Output executables
 TARGET := $(BUILD_DIR)/compiler
+PARSER_TEST_TARGET := $(BUILD_DIR)/parser_tests
 
 # Generated files
 PARSER_CPP := $(BUILD_DIR)/parser.cpp
 PARSER_HPP := $(BUILD_DIR)/parser.hpp
 LEXER_CPP := $(BUILD_DIR)/lexer.cpp
 
-# Default target
-.PHONY: all clean test
+# Phony targets
+.PHONY: all clean test test-parser
 
+# Default target
 all: $(TARGET)
 
 # Create build directory
@@ -31,7 +39,7 @@ $(BUILD_DIR):
 
 # Generate parser and parser header
 $(PARSER_CPP) $(PARSER_HPP) &: $(SRC_DIR)/parser.y | $(BUILD_DIR)
-	$(BISON) --warnings=all --defines=$(PARSER_HPP) -o $(PARSER_CPP) $<
+	$(BISON) $(BISONFLAGS) --defines=$(PARSER_HPP) -o $(PARSER_CPP) $<
 
 # Generate lexer
 $(LEXER_CPP): $(SRC_DIR)/lexer.l $(PARSER_HPP) | $(BUILD_DIR)
@@ -41,11 +49,20 @@ $(LEXER_CPP): $(SRC_DIR)/lexer.l $(PARSER_HPP) | $(BUILD_DIR)
 $(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SRC_DIR)/main.cpp $(PARSER_CPP) $(LEXER_CPP) -o $@
 
+# Compile independent parser tests
+$(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/parser_tests.cpp $(PARSER_CPP) -o $@
+
 # Run integration tests
 test: $(TARGET)
 	$(TARGET) tests/valid/basic.core
 	$(TARGET) tests/invalid/missing_semicolon.core; test $$? -eq 1
 	@echo "All integration tests passed."
+
+# Run independent parser tests
+test-parser: $(PARSER_TEST_TARGET)
+	$(PARSER_TEST_TARGET)
+
 # Remove generated files
 clean:
 	rm -rf $(BUILD_DIR)
