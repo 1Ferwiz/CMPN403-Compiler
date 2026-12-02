@@ -53,6 +53,7 @@
                             }
 
 <<EOF>>                     {
+                                loc.step();
                                 return compiler::Parser::make_END(loc);
                             }
 
