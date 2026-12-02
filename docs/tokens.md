@@ -3,6 +3,7 @@
 
 Version: 1.0
 Phase: I - Lexical Analysis
+Status: Implemented and tested
 
 ## 1. Introduction
 
@@ -316,8 +317,8 @@ And ends with:
 
     */
 
-Flex start conditions will be used to process
-multi-line comments.
+The exclusive Flex start condition COMMENT is used to
+process multi-line comments.
 
 Nested multi-line comments are not supported.
 
@@ -358,8 +359,8 @@ Implementation rules:
 - Floating-point literal rules appear before
   integer literal rules.
 - Comments are recognized before ordinary division.
-- Valid string literals are recognized before
-  string error-handling rules.
+- Strings are processed using the exclusive STRING and
+  STRING_ERROR start conditions.
 - Whitespace is ignored.
 - Unknown characters are handled by the final
   fallback rule.
@@ -380,7 +381,16 @@ Line and column numbering start at one.
 Whitespace and comments must update locations even
 though they do not generate tokens.
 
-The implementation will use Bison location support.
+The implementation uses Bison location support.
+
+Locations are half-open ranges with one-based line and
+column numbering. LF, CRLF and lone CR line endings are
+supported. CRLF is counted as a single newline.
+
+Tabs advance the column by one character.
+
+The YY_USER_ACTION macro updates the source location for
+each matched lexeme.
 
 ## 20. Lexical Errors
 
@@ -523,3 +533,36 @@ the definitions in this document.
 
 Any changes to the token contract must be coordinated
 between the lexer and parser implementations.
+
+
+## 23. Validation Status
+
+The complete lexical analyzer is implemented in src/lexer.l.
+
+Its 59 distinct token constructors match all 59 named token
+declarations in src/parser.y.
+
+The implementation uses the exclusive Flex start conditions:
+
+- COMMENT: scanning multi-line comments.
+- STRING: scanning string literal contents.
+- STRING_ERROR: discarding malformed string contents if
+  scanning continues after a reported error.
+
+Invalid lexical input produces a location-aware diagnostic
+and returns INVALID to the parser. The parser may subsequently
+report a syntax error for that invalid token.
+
+The integrated compiler passed all 130 end-to-end tests on
+December 2, 2026. These include keyword recognition, numeric
+literals, comments, valid and invalid string escapes, malformed
+input, source locations, line endings and EOF handling.
+
+The tests are available in tests/phase1_tests.py and can be
+executed with:
+
+    make test-phase1
+
+The tests validate selected observable scanner behavior through
+the integrated compiler. They do not constitute an exhaustive
+standalone token-stream verification.

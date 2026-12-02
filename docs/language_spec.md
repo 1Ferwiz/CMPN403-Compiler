@@ -2,7 +2,7 @@
 # CoreLang - Language Specification
 
 Version: 1.0
-Status: Phase I Language Design
+Status: Phase I lexical and syntax analysis implemented and tested
 Course: CMP(N)403 - Languages and Compilers
 
 ## 1. Introduction
@@ -16,6 +16,11 @@ unnecessary language complexity.
 CoreLang source files use the `.core` extension.
 
 The compiler is implemented using C++17, Flex and GNU Bison.
+
+Phase I implements the documented lexical and syntactic rules.
+Behavioral rules involving types, scopes, initialization,
+object instances and execution describe the intended language
+semantics to be implemented during Phase II.
 
 ## 2. General Language Rules
 
@@ -575,7 +580,7 @@ semantic error.
 
 The this keyword cannot be reassigned.
 
-## 26. Constructors - Planned Bonus
+## 26. Constructors - Syntax Implemented, Semantics Planned Bonus
 
 Example:
 
@@ -669,7 +674,7 @@ Diagnostics should include line and column information.
 
 Valid programs must not produce lexical or syntax errors.
 
-Phase I implements the lexer, parser and basic diagnostics.
+Phase I has implemented the lexer, parser and location-aware lexical and syntax diagnostics.
 
 Phase II extends error handling and implements semantic
 analysis.
@@ -727,14 +732,20 @@ Lexical diagnostics will also be reported.
 
 ## 33. Implementation Phases
 
-### Phase I
+### Phase I - Completed
 
-- Finalize language specification.
-- Define the complete token set.
-- Design the context-free grammar.
-- Implement the Flex lexer.
-- Implement the Bison parser.
-- Test valid and invalid source programs.
+- [x] Finalize language specification.
+- [x] Define the complete token set.
+- [x] Design the context-free grammar.
+- [x] Implement the Flex lexer.
+- [x] Implement the Bison parser.
+- [x] Integrate the lexer and parser.
+- [x] Test valid and invalid source programs.
+- [x] Verify zero grammar conflicts.
+
+All 212 automated Phase I tests passed on December 2, 2026.
+This validates the tested lexical and syntactic behavior,
+not runtime execution or semantic correctness.
 
 ### Phase II
 

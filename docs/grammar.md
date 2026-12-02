@@ -3,14 +3,15 @@
 
 Version: 1.0
 Phase: I - Syntax Analysis
+Status: Implemented and tested
 
 ## 1. Introduction
 
 This document defines the context-free grammar (CFG)
 of the CoreLang programming language.
 
-The grammar is intended for implementation using
-GNU Bison with its C++ LALR parser interface.
+The grammar is implemented using GNU Bison with
+its C++ LALR parser interface.
 
 The grammar describes syntax only.
 
@@ -856,7 +857,7 @@ the missing expression.
 
 ## 31. Parser Implementation Guidelines
 
-The Bison parser will use:
+The Bison parser uses:
 
     %skeleton "lalr1.cc"
     %require "3.8"
@@ -864,15 +865,16 @@ The Bison parser will use:
     %define api.parser.class {Parser}
     %define api.value.type variant
     %define api.token.constructor
+    %define api.location.file none
     %define parse.error detailed
     %define parse.lac full
     %locations
 
-The grammar will use %empty for empty productions.
+The grammar uses %empty for empty productions.
 
-The parser start symbol will be program.
+The parser start symbol is program.
 
-The lexer and parser will use the token contract
+The lexer and parser use the token contract
 defined in docs/tokens.md.
 
 The implementation should have:
@@ -907,11 +909,41 @@ language syntax.
 
 ## 33. Validation Status
 
-This document defines the proposed complete grammar.
+The complete grammar is implemented in src/parser.y.
 
-Final validation requires generating the actual
-GNU Bison parser and testing it against valid
-and invalid CoreLang programs.
+Validation was performed on December 2, 2026 using
+GNU Bison 3.8.2 and the team WSL Ubuntu toolchain.
 
-Any required grammar corrections must be reflected
-in this document.
+| Metric | Result |
+|---|---:|
+| Nonterminals | 60 |
+| Production alternatives | 143 |
+| Generated LALR states | 255 |
+| Shift/reduce conflicts | 0 |
+| Reduce/reduce conflicts | 0 |
+| Useless productions reported | 0 |
+| Independent parser tests | 80/80 |
+| Integrated end-to-end tests | 130/130 |
+| Integration smoke tests | 2/2 |
+
+All implemented grammar productions match this documented CFG.
+
+The Makefile enforces strict grammar conflict verification.
+The independent parser test suite is available in
+tests/parser_tests.cpp and can be executed with:
+
+    make test-parser
+
+The complete integrated test suite can be executed with:
+
+    make test-all
+
+Expression precedence and associativity are encoded through
+the grammar's nonterminal hierarchy. Individual reduction
+traces have not yet been verified.
+
+The grammar recognizes syntax only. Semantic validation,
+scope management and quadruple generation remain Phase II work.
+
+Any future grammar corrections must be reflected in this
+document, the implementation and the relevant tests.

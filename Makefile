@@ -3,6 +3,7 @@
 CXX := g++
 FLEX := flex
 BISON := bison
+PYTHON := python3
 
 # Directories
 SRC_DIR := src
@@ -28,7 +29,7 @@ PARSER_HPP := $(BUILD_DIR)/parser.hpp
 LEXER_CPP := $(BUILD_DIR)/lexer.cpp
 
 # Phony targets
-.PHONY: all clean test test-parser
+.PHONY: all clean test test-parser test-phase1 test-all
 
 # Default target
 all: $(TARGET)
@@ -53,7 +54,7 @@ $(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP)
 $(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/parser_tests.cpp $(PARSER_CPP) -o $@
 
-# Run integration tests
+# Run integration smoke tests
 test: $(TARGET)
 	$(TARGET) tests/valid/basic.core
 	$(TARGET) tests/invalid/missing_semicolon.core; test $$? -eq 1
@@ -62,6 +63,14 @@ test: $(TARGET)
 # Run independent parser tests
 test-parser: $(PARSER_TEST_TARGET)
 	$(PARSER_TEST_TARGET)
+
+# Run comprehensive Phase I end-to-end tests
+test-phase1: $(TARGET)
+	$(PYTHON) tests/phase1_tests.py
+
+# Run all available test suites
+test-all: test test-parser test-phase1
+	@echo "All test suites passed successfully."
 
 # Remove generated files
 clean:
