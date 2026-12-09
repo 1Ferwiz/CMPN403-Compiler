@@ -11,7 +11,7 @@ BUILD_DIR := build
 
 # Compiler flags
 CXXFLAGS := -std=c++17 -Wall -Wextra -g
-CPPFLAGS := -I$(BUILD_DIR)
+CPPFLAGS := -I$(BUILD_DIR) -I$(SRC_DIR)
 
 # Bison flags
 BISONFLAGS := --warnings=all \
@@ -47,11 +47,11 @@ $(LEXER_CPP): $(SRC_DIR)/lexer.l $(PARSER_HPP) | $(BUILD_DIR)
 	$(FLEX) -o $@ $<
 
 # Compile compiler executable
-$(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP)
+$(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP) $(SRC_DIR)/symbol_table.hpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SRC_DIR)/main.cpp $(PARSER_CPP) $(LEXER_CPP) -o $@
 
 # Compile independent parser tests
-$(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP)
+$(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP) $(SRC_DIR)/symbol_table.hpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/parser_tests.cpp $(PARSER_CPP) -o $@
 
 # Run integration smoke tests

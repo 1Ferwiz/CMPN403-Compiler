@@ -12,8 +12,37 @@
 %locations
 
 %code requires {
+    #include "symbol_table.hpp"
+
     #include <string>
+    #include <vector>
+
+    namespace compiler {
+        struct VariableDeclarator {
+            std::string name;
+            bool initialized = false;
+        };
+
+        struct ParseContext {
+            SymbolTable symbols;
+            std::vector<std::string> semanticErrors;
+
+            void declareVariable(PrimitiveType type,
+                                 const VariableDeclarator& declaration,
+                                 int line)
+            {
+                if (!symbols.declareVariable(
+                        declaration.name, {type, line, declaration.initialized})) {
+                    semanticErrors.push_back(
+                        "Semantic error at line " + std::to_string(line) +
+                        ": duplicate declaration of '" + declaration.name + "'");
+                }
+            }
+        };
+    }
 }
+
+%parse-param { compiler::ParseContext& parseContext }
 
 %code {
     #include <iostream>
@@ -87,6 +116,8 @@
 %token SEMICOLON      ";"
 %token COMMA          ","
 %token COLON          ":"
+%type <compiler::PrimitiveType> primitive_type declarators
+%type <compiler::VariableDeclarator> declarator
 
 %start program
 
@@ -127,10 +158,10 @@ block_item:
  * ============================================================ */
 
 primitive_type:
-      INT_TYPE
-    | FLOAT_TYPE
-    | BOOL_TYPE
-    | STRING_TYPE
+      INT_TYPE    { $$ = compiler::PrimitiveType::Int; }
+    | FLOAT_TYPE  { $$ = compiler::PrimitiveType::Float; }
+    | BOOL_TYPE   { $$ = compiler::PrimitiveType::Bool; }
+    | STRING_TYPE { $$ = compiler::PrimitiveType::String; }
 ;
 
 declaration:
@@ -140,17 +171,25 @@ declaration:
 ;
 
 primitive_declaration:
-      primitive_type declarators
+      declarators
 ;
 
 declarators:
-      declarator
+      primitive_type declarator
+      {
+          parseContext.declareVariable($1, $2, @2.begin.line);
+          $$ = $1;
+      }
     | declarators COMMA declarator
+      {
+          parseContext.declareVariable($1, $3, @3.begin.line);
+          $$ = $1;
+      }
 ;
 
 declarator:
-      IDENTIFIER
-    | IDENTIFIER ASSIGN expression
+      IDENTIFIER                   { $$ = {$1, false}; }
+    | IDENTIFIER ASSIGN expression { $$ = {$1, true}; }
 ;
 
 constant_declaration:
@@ -299,7 +338,11 @@ statement:
 ;
 
 block:
-      LBRACE block_items RBRACE
+      scope_open block_items RBRACE { parseContext.symbols.leaveScope(); }
+;
+
+scope_open:
+      LBRACE { parseContext.symbols.enterScope(); }
 ;
 
 
@@ -335,7 +378,13 @@ repeat_statement:
 ;
 
 for_statement:
-      FOR LPAREN for_init_opt SEMICOLON expression_opt SEMICOLON for_update_opt RPAREN block
+      for_scope_open for_init_opt SEMICOLON expression_opt
+      SEMICOLON for_update_opt RPAREN block
+      { parseContext.symbols.leaveScope(); }
+;
+
+for_scope_open:
+      FOR LPAREN { parseContext.symbols.enterScope(); }
 ;
 
 for_init_opt:
@@ -361,7 +410,8 @@ for_update_opt:
  * ============================================================ */
 
 switch_statement:
-      SWITCH LPAREN expression RPAREN LBRACE case_sections default_opt RBRACE
+      SWITCH LPAREN expression RPAREN scope_open case_sections default_opt RBRACE
+      { parseContext.symbols.leaveScope(); }
 ;
 
 case_sections:
