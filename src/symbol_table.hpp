@@ -6,17 +6,18 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <utility>
 
 namespace compiler {
 
 enum class PrimitiveType { Int, Float, Bool, String };
+enum class SymbolKind { Variable, Constant, Parameter };
 
 struct VariableSymbol {
     PrimitiveType type;
     int declarationLine;
     bool initialized = false;
     bool used = false;
+    SymbolKind kind = SymbolKind::Variable;
 };
 
 class SymbolTable {

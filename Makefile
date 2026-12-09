@@ -29,7 +29,7 @@ PARSER_HPP := $(BUILD_DIR)/parser.hpp
 LEXER_CPP := $(BUILD_DIR)/lexer.cpp
 
 # Phony targets
-.PHONY: all clean test test-parser test-phase1 test-all
+.PHONY: all clean test test-parser test-phase1 test-phase2 test-all
 
 # Default target
 all: $(TARGET)
@@ -68,8 +68,12 @@ test-parser: $(PARSER_TEST_TARGET)
 test-phase1: $(TARGET)
 	$(PYTHON) tests/phase1_tests.py
 
+# Run Phase II declaration regression tests
+test-phase2: $(TARGET)
+	$(PYTHON) tests/phase2_tests.py $(TARGET)
+
 # Run all available test suites
-test-all: test test-parser test-phase1
+test-all: test test-parser test-phase1 test-phase2
 	@echo "All test suites passed successfully."
 
 # Remove generated files

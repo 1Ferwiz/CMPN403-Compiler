@@ -27,15 +27,12 @@
             SymbolTable symbols;
             std::vector<std::string> semanticErrors;
 
-            void declareVariable(PrimitiveType type,
-                                 const VariableDeclarator& declaration,
-                                 int line)
+            void declare(const std::string& name, VariableSymbol symbol)
             {
-                if (!symbols.declareVariable(
-                        declaration.name, {type, line, declaration.initialized})) {
+                if (!symbols.declareVariable(name, symbol)) {
                     semanticErrors.push_back(
-                        "Semantic error at line " + std::to_string(line) +
-                        ": duplicate declaration of '" + declaration.name + "'");
+                        "Semantic error at line " + std::to_string(symbol.declarationLine) +
+                        ": duplicate declaration of '" + name + "'");
                 }
             }
         };
@@ -177,12 +174,12 @@ primitive_declaration:
 declarators:
       primitive_type declarator
       {
-          parseContext.declareVariable($1, $2, @2.begin.line);
+          parseContext.declare($2.name, {$1, @2.begin.line, $2.initialized});
           $$ = $1;
       }
     | declarators COMMA declarator
       {
-          parseContext.declareVariable($1, $3, @3.begin.line);
+          parseContext.declare($3.name, {$1, @3.begin.line, $3.initialized});
           $$ = $1;
       }
 ;
@@ -194,6 +191,10 @@ declarator:
 
 constant_declaration:
       CONST primitive_type IDENTIFIER ASSIGN expression
+      {
+          parseContext.declare(
+              $3, {$2, @3.begin.line, true, false, compiler::SymbolKind::Constant});
+      }
 ;
 
 object_declaration:
@@ -211,8 +212,19 @@ constructor_arguments_opt:
  * ============================================================ */
 
 function_definition:
-      primitive_type IDENTIFIER LPAREN parameters_opt RPAREN block
-    | VOID_TYPE IDENTIFIER LPAREN parameters_opt RPAREN block
+      primitive_type IDENTIFIER callable_tail
+    | VOID_TYPE IDENTIFIER callable_tail
+;
+
+// Parameters and outermost body declarations share the callable's scope.
+// Blocks nested inside the body still create their own scopes.
+callable_tail:
+      callable_open parameters_opt RPAREN LBRACE block_items RBRACE
+      { parseContext.symbols.leaveScope(); }
+;
+
+callable_open:
+      LPAREN { parseContext.symbols.enterScope(); }
 ;
 
 parameters_opt:
@@ -227,6 +239,10 @@ parameters:
 
 parameter:
       primitive_type IDENTIFIER
+      {
+          parseContext.declare(
+              $2, {$1, @2.begin.line, true, false, compiler::SymbolKind::Parameter});
+      }
 ;
 
 arguments_opt:
@@ -277,7 +293,7 @@ signed_literal:
 ;
 
 constructor_definition:
-      IDENTIFIER LPAREN parameters_opt RPAREN block
+      IDENTIFIER callable_tail
 ;
 
 
