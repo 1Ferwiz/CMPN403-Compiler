@@ -11,7 +11,10 @@
 #include <string>
 
 #include "diagnostics.hpp"
+#include "flow_analysis.hpp"
 #include "parser.hpp"
+#include "semantic.hpp"
+#include "symbol_table.hpp"
 
 extern FILE* yyin;
 
@@ -61,16 +64,28 @@ int main(int argc, char* argv[])
         std::fclose(yyin);
         compiler::setLexerDiagnostics(nullptr);
 
+        const bool parsed = result == 0 && !context.diagnostics.hasErrors();
+
+        if (parsed && !syntaxOnly)
+        {
+            // Semantic analysis only runs on a program that parsed cleanly, so
+            // recovered syntax errors cannot cause misleading name errors.
+            compiler::SymbolTable table;
+            compiler::analyzeSemantics(context.program, table, context.diagnostics);
+            compiler::analyzeFlow(context.program, table, context.diagnostics);
+        }
+
         printDiagnostics(context.diagnostics);
 
-        if (result == 0 && !context.diagnostics.hasErrors())
+        if (parsed && !context.diagnostics.hasErrors())
         {
-            std::cout << "Parsing successful.\n";
+            std::cout << (syntaxOnly ? "Parsing successful.\n"
+                                     : "Semantic analysis successful.\n");
             return 0;
         }
 
-        std::cerr << "Parsing failed.\n";
-        return result == 1 ? 1 : (result == 0 ? 1 : 2);
+        std::cerr << (parsed ? "Semantic analysis failed.\n" : "Parsing failed.\n");
+        return result > 1 ? 2 : 1;
     }
     catch (const std::exception& error)
     {

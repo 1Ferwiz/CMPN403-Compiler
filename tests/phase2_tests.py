@@ -39,18 +39,23 @@ def main():
                 timeout=10,
             )
 
+            errors = [line for line in result.stderr.splitlines() if " error at " in line]
             if duplicate_line is None:
                 ok = (
                     result.returncode == 0
-                    and "Parsing successful." in result.stdout
-                    and not result.stderr.strip()
+                    and "Semantic analysis successful." in result.stdout
+                    and not errors
                 )
             else:
-                expected = (
-                    f"Semantic error at line {duplicate_line}: "
-                    "duplicate declaration of 'x'"
+                # Exactly one error, at the duplicate, however many warnings
+                # (unused variables) accompany it.
+                prefix = f"Semantic error at line {duplicate_line}, column "
+                ok = (
+                    result.returncode == 1
+                    and len(errors) == 1
+                    and errors[0].startswith(prefix)
+                    and errors[0].endswith("duplicate declaration of 'x'")
                 )
-                ok = result.returncode == 1 and result.stderr.strip() == expected
 
             print(f"{'PASS' if ok else 'FAIL'} {name}")
             if ok:

@@ -22,6 +22,9 @@ BISONFLAGS := --warnings=all \
 # Headers every translation unit may depend on
 HEADERS := $(wildcard $(SRC_DIR)/*.hpp)
 
+# Compiler translation units: everything in src plus the generated scanner/parser
+SOURCES := $(wildcard $(SRC_DIR)/*.cpp)
+
 # Output executables
 TARGET := $(BUILD_DIR)/compiler
 PARSER_TEST_TARGET := $(BUILD_DIR)/parser_tests
@@ -32,7 +35,7 @@ PARSER_HPP := $(BUILD_DIR)/parser.hpp
 LEXER_CPP := $(BUILD_DIR)/lexer.cpp
 
 # Phony targets
-.PHONY: all clean test test-parser test-phase1 test-phase2 test-all
+.PHONY: all clean test test-parser test-phase1 test-phase2 test-semantic test-all
 
 # Default target
 all: $(TARGET)
@@ -50,8 +53,8 @@ $(LEXER_CPP): $(SRC_DIR)/lexer.l $(PARSER_HPP) $(HEADERS) | $(BUILD_DIR)
 	$(FLEX) -o $@ $<
 
 # Compile compiler executable
-$(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP) $(HEADERS)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SRC_DIR)/main.cpp $(PARSER_CPP) $(LEXER_CPP) -o $@
+$(TARGET): $(SOURCES) $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP) $(HEADERS)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SOURCES) $(PARSER_CPP) $(LEXER_CPP) -o $@
 
 # Compile independent parser tests
 $(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP) $(HEADERS)
@@ -75,9 +78,12 @@ test-phase1: $(TARGET)
 test-phase2: $(TARGET)
 	$(PYTHON) tests/phase2_tests.py $(TARGET)
 
+# Run semantic and flow analysis tests
+test-semantic: $(TARGET)
+	$(PYTHON) tests/semantic_tests.py $(TARGET)
+
 # Run all available test suites
-# test-phase2 joins this list once semantic analysis is merged.
-test-all: test test-parser test-phase1
+test-all: test test-parser test-phase1 test-phase2 test-semantic
 	@echo "All test suites passed successfully."
 
 # Remove generated files
