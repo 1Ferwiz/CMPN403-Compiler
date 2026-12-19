@@ -167,11 +167,11 @@ def main():
         for i,(name,source,code,diagnostic) in enumerate(CASES):
             path=Path(tmp)/f'{i:03}.core'
             path.write_bytes(source.encode('utf-8'))
-            check(name,[path],code,diagnostic)
+            check(name,['--syntax-only',path],code,diagnostic)
         check('CLI missing argument',[],1,'Usage:')
         check('CLI extra argument',['a','b'],1,'Usage:')
         check('CLI missing file',[Path(tmp)/'absent.core'],1,'Cannot open source file')
-    check('repository demo',[Path(args.demo).resolve()],0)
+    check('repository demo',['--syntax-only',Path(args.demo).resolve()],0)
     print(f'\n{passed}/{total} Phase I end-to-end tests passed.')
     return 0 if passed==total else 1
 
