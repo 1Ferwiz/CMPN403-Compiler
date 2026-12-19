@@ -12,6 +12,8 @@
 
 #include "diagnostics.hpp"
 #include "flow_analysis.hpp"
+#include "ir.hpp"
+#include "ir_generator.hpp"
 #include "parser.hpp"
 #include "semantic.hpp"
 #include "symbol_table.hpp"
@@ -65,22 +67,34 @@ int main(int argc, char* argv[])
         compiler::setLexerDiagnostics(nullptr);
 
         const bool parsed = result == 0 && !context.diagnostics.hasErrors();
+        compiler::SymbolTable table;
+        compiler::ProgramIR ir;
 
         if (parsed && !syntaxOnly)
         {
-            // Semantic analysis only runs on a program that parsed cleanly, so
+            // Later passes only run on a program that parsed cleanly, so
             // recovered syntax errors cannot cause misleading name errors.
-            compiler::SymbolTable table;
             compiler::analyzeSemantics(context.program, table, context.diagnostics);
             compiler::analyzeFlow(context.program, table, context.diagnostics);
+            if (!context.diagnostics.hasErrors())
+            {
+                ir = compiler::generateIr(context.program, table, context.diagnostics);
+            }
         }
 
         printDiagnostics(context.diagnostics);
 
         if (parsed && !context.diagnostics.hasErrors())
         {
-            std::cout << (syntaxOnly ? "Parsing successful.\n"
-                                     : "Semantic analysis successful.\n");
+            if (syntaxOnly)
+            {
+                std::cout << "Parsing successful.\n";
+            }
+            else
+            {
+                std::cout << "Semantic analysis successful.\n\nQuadruples:\n"
+                          << compiler::formatProgram(ir);
+            }
             return 0;
         }
 

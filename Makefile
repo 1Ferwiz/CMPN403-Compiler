@@ -35,7 +35,7 @@ PARSER_HPP := $(BUILD_DIR)/parser.hpp
 LEXER_CPP := $(BUILD_DIR)/lexer.cpp
 
 # Phony targets
-.PHONY: all clean test test-parser test-phase1 test-phase2 test-semantic test-all
+.PHONY: all clean test test-parser test-phase1 test-phase2 test-semantic test-ir test-all
 
 # Default target
 all: $(TARGET)
@@ -82,8 +82,12 @@ test-phase2: $(TARGET)
 test-semantic: $(TARGET)
 	$(PYTHON) tests/semantic_tests.py $(TARGET)
 
+# Run quadruple generation golden tests
+test-ir: $(TARGET)
+	$(PYTHON) tests/ir_tests.py $(TARGET)
+
 # Run all available test suites
-test-all: test test-parser test-phase1 test-phase2 test-semantic
+test-all: test test-parser test-phase1 test-phase2 test-semantic test-ir
 	@echo "All test suites passed successfully."
 
 # Remove generated files

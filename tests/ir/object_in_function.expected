@@ -1,0 +1,13 @@
+[layout]
+(CLASS, A, _, _)
+(FIELD, A.v, 0, A)
+[main]
+(CALL, f, 0, t1)
+(ASSIGN, t1, _, r#1)
+(ADD, r#1, 1, t2)
+(ASSIGN, t2, _, r#1)
+[function f]
+(OBJ_NEW, A, _, a#1)
+(STORE_FIELD, a#1, A.v, 1)
+(LOAD_FIELD, a#1, A.v, t1)
+(RET, t1, _, _)

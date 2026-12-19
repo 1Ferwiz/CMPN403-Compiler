@@ -1,0 +1,6 @@
+[main]
+(MUL, 2, 3, t1)
+(ADD, 5, t1, t2)
+(ASSIGN, t2, _, x#1)
+(ADD, x#1, 1, t3)
+(ASSIGN, t3, _, x#1)

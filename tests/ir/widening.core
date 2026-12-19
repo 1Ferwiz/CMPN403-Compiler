@@ -1,0 +1,6 @@
+int i = 2;
+float f = i;
+f = f * 3;
+float g = 1;
+g = g + i;
+f = f + g;
