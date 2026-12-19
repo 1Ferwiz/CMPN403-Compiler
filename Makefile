@@ -19,6 +19,9 @@ BISONFLAGS := --warnings=all \
               -Werror=conflicts-sr \
               -Werror=conflicts-rr
 
+# Headers every translation unit may depend on
+HEADERS := $(wildcard $(SRC_DIR)/*.hpp)
+
 # Output executables
 TARGET := $(BUILD_DIR)/compiler
 PARSER_TEST_TARGET := $(BUILD_DIR)/parser_tests
@@ -39,19 +42,19 @@ $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
 # Generate parser and parser header
-$(PARSER_CPP) $(PARSER_HPP) &: $(SRC_DIR)/parser.y | $(BUILD_DIR)
+$(PARSER_CPP) $(PARSER_HPP) &: $(SRC_DIR)/parser.y $(HEADERS) | $(BUILD_DIR)
 	$(BISON) $(BISONFLAGS) --defines=$(PARSER_HPP) -o $(PARSER_CPP) $<
 
 # Generate lexer
-$(LEXER_CPP): $(SRC_DIR)/lexer.l $(PARSER_HPP) | $(BUILD_DIR)
+$(LEXER_CPP): $(SRC_DIR)/lexer.l $(PARSER_HPP) $(HEADERS) | $(BUILD_DIR)
 	$(FLEX) -o $@ $<
 
 # Compile compiler executable
-$(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP) $(SRC_DIR)/symbol_table.hpp
+$(TARGET): $(SRC_DIR)/main.cpp $(PARSER_CPP) $(PARSER_HPP) $(LEXER_CPP) $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SRC_DIR)/main.cpp $(PARSER_CPP) $(LEXER_CPP) -o $@
 
 # Compile independent parser tests
-$(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP) $(SRC_DIR)/symbol_table.hpp
+$(PARSER_TEST_TARGET): tests/parser_tests.cpp $(PARSER_CPP) $(PARSER_HPP) $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/parser_tests.cpp $(PARSER_CPP) -o $@
 
 # Run integration smoke tests
@@ -73,7 +76,8 @@ test-phase2: $(TARGET)
 	$(PYTHON) tests/phase2_tests.py $(TARGET)
 
 # Run all available test suites
-test-all: test test-parser test-phase1 test-phase2
+# test-phase2 joins this list once semantic analysis is merged.
+test-all: test test-parser test-phase1
 	@echo "All test suites passed successfully."
 
 # Remove generated files

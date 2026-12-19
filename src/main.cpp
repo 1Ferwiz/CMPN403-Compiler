@@ -1,11 +1,30 @@
+// CoreLang compiler command line driver.
+//
+// Usage: compiler [--syntax-only] <source-file>
+//
+// Exit status: 0 success (warnings allowed), 1 invalid source or command line,
+// 2 internal failure.
 
 #include <cstdio>
+#include <exception>
 #include <iostream>
 #include <string>
 
+#include "diagnostics.hpp"
 #include "parser.hpp"
 
 extern FILE* yyin;
+
+namespace {
+
+void printDiagnostics(const compiler::DiagnosticCollector& diagnostics)
+{
+    for (const auto& diagnostic : diagnostics.all()) {
+        std::cerr << compiler::DiagnosticCollector::format(diagnostic) << '\n';
+    }
+}
+
+} // namespace
 
 int main(int argc, char* argv[])
 {
@@ -31,31 +50,31 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    compiler::ParseContext context;
-    compiler::Parser parser(context);
-
-    const int result = parser.parse();
-
-    std::fclose(yyin);
-
-    if (result == 0 && !syntaxOnly && !context.semanticErrors.empty())
+    try
     {
-        for (const auto& error : context.semanticErrors)
+        compiler::ParseContext context;
+        compiler::setLexerDiagnostics(&context.diagnostics);
+        compiler::Parser parser(context);
+
+        const int result = parser.parse();
+
+        std::fclose(yyin);
+        compiler::setLexerDiagnostics(nullptr);
+
+        printDiagnostics(context.diagnostics);
+
+        if (result == 0 && !context.diagnostics.hasErrors())
         {
-            std::cerr << error << '\n';
+            std::cout << "Parsing successful.\n";
+            return 0;
         }
 
-        return 1;
-    }
-
-    if (result == 0)
-    {
-        std::cout << "Parsing successful.\n";
-    }
-    else
-    {
         std::cerr << "Parsing failed.\n";
+        return result == 1 ? 1 : (result == 0 ? 1 : 2);
     }
-
-    return result;
+    catch (const std::exception& error)
+    {
+        std::cerr << "Internal error: " << error.what() << '\n';
+        return 2;
+    }
 }
