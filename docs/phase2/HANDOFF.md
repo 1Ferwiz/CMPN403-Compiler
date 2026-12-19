@@ -1,6 +1,6 @@
 # CoreLang implementation handoff
 
-Start from the architecture branch in this repository. The working implementation is the Phase II declaration checkpoint at `1ad2f1d`. Architecture files describe the remaining work in place. The build currently uses the original compiler sources and baseline test suites.
+Use `dev` as the shared integration branch. The working compiler includes the Phase II declaration checkpoint at `1ad2f1d`. Architecture files describe the remaining work in place. The build currently uses the original compiler sources and baseline test suites.
 
 Read [the implementation order](PLAN.md), [the quadruple contract](IR.md), and [the course coverage matrix](VERIFICATION.md). Use [the report outline](../final_report.md) to collect real evidence during implementation.
 
@@ -72,12 +72,36 @@ The CLI opens a source file and owns a compilation session. The lexer and parser
 | [`docs/phase2/PLAN.md`](PLAN.md), [`IR.md`](IR.md), [`VERIFICATION.md`](VERIFICATION.md), [`HANDOFF.md`](HANDOFF.md) | Implementation order, IR instruction contract, requirement-to-evidence matrix and system/file guide. |
 | [`docs/final_report.md`](../final_report.md) | Submission report template. Replace checklist text with verified implementation details and examples. |
 
-## Work from this branch
+## Suggested four-person split
+
+Assign one teammate to each area. The owner makes edits to the shared files in that row and coordinates changes requested by the other three. The proposed roles are unassigned so the team can choose who takes each part.
+
+| Person | Area and file ownership | Deliverable |
+|---|---|---|
+| **1** | Front end. Own `src/lexer.l`, `src/parser.y`, `src/ast.hpp`, `src/diagnostics.hpp`, and syntax/lexer tests in `tests/parser_tests.cpp` and `tests/phase1_tests.py`. | Build source-spanned AST nodes for the full language, preserve syntax behavior and add recovery. Coordinate the transfer of parser-side declaration checks with Person 2 and the CLI transition with Person 4. |
+| **2** | Semantics. Own `src/symbol_table.hpp`, `src/semantic.*`, `src/flow_analysis.*`, and declaration coverage in `tests/phase2_tests.py`. | Deliver scoped IDs, name/type checking, functions, classes, objects, initialization, unused warnings, and constructor/conversion semantics. Publish the resolved semantic model needed by Person 3. |
+| **3** | Quadruples. Own `src/ir.*`, `src/ir_generator.*`, and `docs/phase2/IR.md`. | Deliver typed instructions, lowering, control flow, calls, object operations, constructor invocation, conversion emission and IR checks. Supply exact expected quads for the relevant acceptance fixtures. |
+| **4** | Integration and delivery. Own `Makefile`, `src/main.cpp`, `src/report.*`, `tests/phase2_integration.py`, `gui/`, project docs other than the IR contract, and integrated demo files in `examples/`. | Wire the passes, finish CLI and GUI output, integrate the test runner, maintain the final report and validate end-to-end acceptance. Other owners supply tests and evidence for their modules. |
+
+For work that spans areas, use one small integration PR with the relevant owners. In particular, Person 1 and Person 2 coordinate when a Bison action moves into semantics so it runs once. Person 4 makes the corresponding build and CLI edits. Person 2 and Person 3 agree on symbol, type and conversion fields before lowering depends on them.
+
+### How to merge the work
+
+1. Agree on the shared contracts first. Person 1 owns AST and diagnostic interfaces, Person 2 owns semantic facts and symbol IDs, Person 3 owns the quad format, and Person 4 owns the report schema and build integration. Merge interface edits before dependent feature changes.
+2. Create one short-lived feature branch per task from current `dev`. Target `dev` in every PR. Keep PRs small and update them from `origin/dev` after a dependency merges. Ask the file owner to review any PR that touches their path.
+3. Merge one vertical slice first. The parser produces AST nodes for a scoped declaration, variable read and assignment. The semantic pass resolves them, the CLI reports errors, and the test runner verifies the result. Then expand syntax and semantics while the IR owner works against agreed contracts and fixtures.
+4. Give shared-file edits to that file's owner. Person 4 coordinates changes to `Makefile`, the CLI and the integration runner. Each person can add independent fixtures under a dedicated `tests/fixtures/phase2/` subdirectory for syntax, semantics, IR or integration.
+5. Pull the newest `dev` into the feature branch before merging, run `make clean && make -j && make test-all`, and include new acceptance evidence. If edits overlap, have the file owner resolve them with the author who depends on the change.
+
+## Start from dev
+
+Run this from a clean worktree. Replace the example branch name with the task you are taking.
 
 ```bash
-git fetch origin
-git switch --track origin/feature/phase2-architecture
+git switch dev
+git pull --ff-only origin dev
 make clean && make -j && make test-all
+git switch -c feature/phase2-your-task
 ```
 
-If the branch already exists locally, use `git switch feature/phase2-architecture`. Begin M1 with AST nodes and a vertical slice for scoped declarations, name reads and assignment targets. Preserve the previous Phase I and Phase II suites as each slice lands. Use small commits for M1–M7 so the team can check syntax, semantics and IR at their respective boundaries. Before delivery, follow every acceptance row, verify the actual report, and run the final demo on a fresh checkout.
+While working on your feature branch, use `git fetch origin` and `git merge origin/dev` to incorporate changes already merged by teammates. Keep the previous Phase I and Phase II suites passing as each slice lands. Before submission, follow the full acceptance matrix and run the demo from a fresh checkout.
