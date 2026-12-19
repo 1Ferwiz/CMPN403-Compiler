@@ -142,7 +142,7 @@ Flex scanner (src/lexer.l) -- typed tokens + locations --> Bison parser (src/par
 
 `src/main.cpp` opens the input file, assigns Flex's `yyin`, constructs `compiler::Parser`, invokes `parse()`, closes the file and returns the parser result. The scanner returns `compiler::Parser::symbol_type` through `yylex()` using generated token constructors. Bison uses `lalr1.cc`, namespace `compiler`, parser class `Parser`, variant semantic values, detailed syntax errors and full LAC. One-based line and column tracking is implemented, including LF, CRLF, CR, comments, strings and EOF.
 
-The planned approach is modular syntax-directed translation using Bison semantic actions and separate semantic/symbol/IR helpers in Phase II. No AST, executable machine code generator or external runtime is required by the current plan. Revisit architecture if testing demonstrates a genuine need.
+The Phase II architecture branch plans a Bison-built AST, separate semantic and flow analysis, and quadruple generation. The current parser performs the declaration checks from the working checkpoint. See the [architecture handoff](docs/phase2/HANDOFF.md) for the migration order.
 
 ```text
 CMPN403-Compiler/
@@ -586,6 +586,8 @@ git status
 Merge stable milestones from `dev` into `main` through a reviewed PR when the team agrees; then synchronize `dev` with `main` if needed. Do not reset or discard teammates' work to make branches match.
 
 ## Phase II roadmap
+
+The [Phase II architecture handoff](docs/phase2/HANDOFF.md) is the implementation guide for this branch. It links the milestone plan, file contracts, quadruple conventions, course coverage and bonus checks.
 
 Begin after the Phase I syntax baseline is stable. Design interfaces collaboratively before implementation; filenames and exact quadruple operations are not finalized.
 
