@@ -160,4 +160,10 @@ python3 gui/app.py
 
 Exit codes: 0 success (warnings allowed), 1 invalid source or usage, 2 internal error.
 
-GUI: Tkinter editor with Open, Compile, compiler path selection and Diagnostics / Symbol table / Quadruples tabs; it runs the same binary with `--json`. Its logic is tested headless; do a manual launch and add a screenshot here before submission.
+GUI: Tkinter editor with Open, Compile, compiler path selection and Diagnostics / Symbol table / Quadruples tabs; it runs the same binary with `--json`. Its logic is tested headless and it was also launched manually on `examples/demo.core`:
+
+![GUI - Diagnostics tab](images/gui_diagnostics.png)
+
+![GUI - Symbol table tab](images/gui_symbols.png)
+
+![GUI - Quadruples tab](images/gui_quadruples.png)
