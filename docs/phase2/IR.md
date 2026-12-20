@@ -1,6 +1,6 @@
 # Quadruple contract
 
-Every instruction is `(op, arg1, arg2, result)`. Empty operands are printed as `_`. A program contains a class layout table, a top-level instruction region, and separately named callable regions. Match the wire format in [HANDOFF](HANDOFF.md). Opcodes below are proposed and must be synchronized with implementation and the final report.
+Every instruction is `(op, arg1, arg2, result)`. Empty operands are printed as `_`. A program contains a class layout table, a top-level instruction region, and separately named callable regions. Match the wire format in [HANDOFF](HANDOFF.md). See the [final report](../final_report.md#3-quadruples) for sample instructions.
 
 | Operations | Fields and effect |
 |---|---|

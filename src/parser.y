@@ -189,7 +189,7 @@
 %type <compiler::StmtPtr> continue_statement return_statement assignment update
 %type <compiler::StmtPtr> for_init_opt for_update_opt
 %type <compiler::Declarator> declarator
-%type <std::vector<compiler::StmtPtr>> global_items block_items
+%type <std::vector<compiler::StmtPtr>> block_items
 %type <std::vector<compiler::Param>> parameters_opt parameters
 %type <compiler::Param> parameter
 %type <std::vector<compiler::ExprPtr>> arguments_opt arguments
@@ -216,7 +216,6 @@
 program:
       global_items
       {
-          parseContext.program.items = std::move($1);
           if (parseContext.diagnostics.hasErrors()) {
               YYABORT;
           }
@@ -227,8 +226,8 @@ global_items:
       %empty                  { }
     | global_items global_item
       {
-          $$ = std::move($1);
-          $$.push_back($2);
+          // Keep completed items even if a later item fails at EOF.
+          parseContext.program.items.push_back(std::move($2));
       }
 ;
 
@@ -379,8 +378,8 @@ callable_tail:
     | LPAREN error RPAREN LBRACE block_items RBRACE
       {
           yyerrok;
-          $$ = parseContext.newStmt(compiler::StmtKind::FuncDef, spanOf(@$));
-          $$->body = std::move($5);
+          // A damaged parameter list cannot supply a reliable signature.
+          $$ = parseContext.newStmt(compiler::StmtKind::Error, spanOf(@$));
       }
 ;
 

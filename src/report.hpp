@@ -40,6 +40,7 @@ struct ReportInput {
     const SymbolTable* table = nullptr;  // set when semantic analysis ran
     const ProgramIR* ir = nullptr;       // set when quadruples were generated
     bool syntaxOnly = false;
+    bool flowAnalyzed = false;  // JSON used is null when usage is unknown
 };
 
 std::string renderDiagnosticsText(const DiagnosticCollector& diagnostics);

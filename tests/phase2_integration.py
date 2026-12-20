@@ -46,6 +46,32 @@ class CliTests(unittest.TestCase):
         self.assertGreaterEqual(p.stderr.count("Syntax error"), 2)
         self.assertNotIn("Quadruples:", p.stdout)
 
+    def test_partial_symbols_after_recovery(self):
+        src = "int first; int bad = ; int last; int last;"
+        code, r = js(src)
+        self.assertEqual(code, 1)
+        self.assertFalse(r["complete"])
+        self.assertEqual([s["name"] for s in r["symbols"]], ["first", "last"])
+        self.assertEqual({d["phase"] for d in r["diagnostics"]}, {"syntax", "semantic"})
+        self.assertEqual(r["quadruples"], [])
+        self.assertTrue(all(s["used"] is None for s in r["symbols"]))
+        text = run(src).stdout
+        self.assertIn("Symbol table (partial", text)
+        self.assertNotIn("unused", text)
+        self.assertNotIn("Semantic error", run(src, "--syntax-only").stderr)
+
+    def test_partial_symbols_at_eof(self):
+        code, r = js("int first; int broken =")
+        self.assertEqual(code, 1)
+        self.assertEqual([s["name"] for s in r["symbols"]], ["first"])
+        self.assertEqual(r["quadruples"], [])
+
+    def test_bad_signature_is_skipped(self):
+        code, r = js("int bad(int ) { return missing; } int good;")
+        self.assertEqual(code, 1)
+        self.assertEqual([s["name"] for s in r["symbols"]], ["good"])
+        self.assertTrue(all(d["phase"] == "syntax" for d in r["diagnostics"]))
+
     def test_lexical_plus_syntax(self):
         p = run("int a = 1 @;\nint b = ;\n")
         self.assertEqual(p.returncode, 1)

@@ -121,14 +121,17 @@ int main(int argc, char* argv[])
         bool analyzed = false;
         bool generated = false;
 
-        if (parsed && !options.syntaxOnly)
+        if (!options.syntaxOnly && result <= 1)
         {
-            // Later passes only run on a program that parsed cleanly, so
-            // recovered syntax errors cannot cause misleading name errors.
+            // Semantic analysis skips error nodes. Missing statements can
+            // change reachability, so flow requires a complete parse.
             compiler::analyzeSemantics(context.program, table, context.diagnostics);
-            compiler::analyzeFlow(context.program, table, context.diagnostics);
+            if (parsed)
+            {
+                compiler::analyzeFlow(context.program, table, context.diagnostics);
+            }
             analyzed = true;
-            if (!context.diagnostics.hasErrors())
+            if (parsed && !context.diagnostics.hasErrors())
             {
                 ir = compiler::generateIr(context.program, table, context.diagnostics);
                 generated = !context.diagnostics.hasErrors();
@@ -140,6 +143,7 @@ int main(int argc, char* argv[])
         report.table = analyzed ? &table : nullptr;
         report.ir = generated ? &ir : nullptr;
         report.syntaxOnly = options.syntaxOnly;
+        report.flowAnalyzed = analyzed && parsed;
 
         if (options.json)
         {

@@ -425,10 +425,17 @@ private:
         case ExprKind::Binary:
             if (expr->binaryOp == BinaryOp::And || expr->binaryOp == BinaryOp::Or) {
                 flowExpr(expr->lhs);
+                const int left = literalCondition(expr->lhs);
+                const int skipValue = expr->binaryOp == BinaryOp::And ? 0 : 1;
+                if (left == skipValue) {
+                    break;
+                }
                 const FlowState afterLeft = state_;
                 flowExpr(expr->rhs);
-                // The right side may not run, so what it initializes is not definite.
-                state_ = joinStates(afterLeft, state_);
+                // Only an unknown left operand permits both paths.
+                if (left < 0) {
+                    state_ = joinStates(afterLeft, state_);
+                }
             } else {
                 flowExpr(expr->lhs);
                 flowExpr(expr->rhs);

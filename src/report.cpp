@@ -36,7 +36,7 @@ std::string ownerText(const SymbolTable& table, const Symbol& symbol)
     return table.valid(symbol.owner) ? table.qualifiedName(symbol.owner) : "-";
 }
 
-std::string detailsText(const Symbol& symbol)
+std::string detailsText(const Symbol& symbol, bool flowAnalyzed)
 {
     std::vector<std::string> parts;
     switch (symbol.kind) {
@@ -47,7 +47,9 @@ std::string detailsText(const Symbol& symbol)
     case SymbolKind::Parameter:
     case SymbolKind::Object:
         parts.push_back(symbol.hasInitializer ? "initialized" : "uninitialized");
-        parts.push_back(symbol.used ? "used" : "unused");
+        if (flowAnalyzed) {
+            parts.push_back(symbol.used ? "used" : "unused");
+        }
         break;
     case SymbolKind::Field:
         parts.push_back("default=" + symbol.defaultText);
@@ -83,7 +85,7 @@ void padded(std::ostringstream& out, const std::string& text, std::size_t width)
     }
 }
 
-std::string renderSymbolTable(const SymbolTable& table)
+std::string renderSymbolTable(const SymbolTable& table, bool flowAnalyzed)
 {
     struct Row {
         std::vector<std::string> cells;
@@ -106,7 +108,7 @@ std::string renderSymbolTable(const SymbolTable& table)
                          ownerText(table, symbol),
                          std::to_string(symbol.span.begin.line) + ":" +
                              std::to_string(symbol.span.begin.column),
-                         detailsText(symbol)};
+                         detailsText(symbol, flowAnalyzed)};
             rows.push_back(row);
         }
 
@@ -215,19 +217,18 @@ std::string renderReportText(const ReportInput& input)
     if (input.table != nullptr) {
         out << (failed ? "Symbol table (partial: errors were found):\n"
                        : "Symbol table:\n");
-        out << renderSymbolTable(*input.table);
+        out << renderSymbolTable(*input.table, input.flowAnalyzed);
         if (input.table->scopes().size() > 0 && input.table->symbols().empty()) {
             out << "(no declarations)\n\n";
         }
     } else {
-        out << "Symbol table and quadruples were not produced: semantic analysis is skipped "
-               "when the source has lexical or syntax errors.\n\n";
+        out << "Symbol table and quadruples unavailable after an internal failure.\n\n";
     }
 
     if (input.ir != nullptr) {
         out << "Quadruples:\n" << formatProgram(*input.ir) << "\n";
     } else if (input.table != nullptr) {
-        out << "Quadruples: not generated because errors were found.\n\n";
+        out << "Quadruples not generated because errors were found.\n\n";
     }
 
     out << (failed ? "Compilation failed: " : "Compilation successful: ")
@@ -294,7 +295,7 @@ std::string renderReportJson(const ReportInput& input)
                 << ", \"line\": " << symbol.span.begin.line
                 << ", \"column\": " << symbol.span.begin.column
                 << ", \"initialized\": " << (symbol.hasInitializer ? "true" : "false")
-                << ", \"used\": " << (symbol.used ? "true" : "false");
+                << ", \"used\": " << (input.flowAnalyzed ? (symbol.used ? "true" : "false") : "null");
             if (symbol.kind == SymbolKind::Field) {
                 out << ", \"default\": " << q(symbol.defaultText);
             }

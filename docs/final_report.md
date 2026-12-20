@@ -1,6 +1,16 @@
 # CMP(N)403 CoreLang - Final Report
 
-Team members and the submitted commit SHA: fill in before exporting.
+The integration review started from `f621533` on `feature/phase2-integration`. For the submission record, run `git rev-parse HEAD` on the final committed checkout and include the result with the exported report.
+
+### Contributions recorded in Git
+
+| Git author | Work recorded in the repository |
+|---|---|
+| Alfred Ferwiz | Project foundation, language design, parser, Phase I validation, symbol table and Phase II architecture |
+| mohamedabdlhafiz | Flex lexer implementation |
+| retajhussein | Shared token interface, AST and recovery, semantic and flow analysis, quadruples, reporting, GUI and integration tests |
+
+These credits reflect commit authorship. The team should confirm the official roster and any shared work before submission.
 
 ## 1. Project overview and tools
 
@@ -13,6 +23,68 @@ Tools: Flex, GNU Bison 3.8+, g++ (C++17), GNU Make, Python 3 (tests), optional T
 ## 2. Tokens
 
 The complete catalog of the 59 tokens (keywords, identifiers, literals, operators, delimiters) is in [tokens.md](tokens.md), including class tokens (`class`, `this`, `.`). Whitespace and `//`, `/* */` comments are skipped. Unexpected characters, bad escapes, unterminated strings and comments are lexical errors with line/column, and parsing continues.
+
+| Token | Spelling or meaning |
+|---|---|
+| `END` | `end of file` |
+| `INVALID` | `invalid character` |
+| `INT_TYPE` | `int` |
+| `FLOAT_TYPE` | `float` |
+| `BOOL_TYPE` | `bool` |
+| `STRING_TYPE` | `string` |
+| `VOID_TYPE` | `void` |
+| `CONST` | `const` |
+| `IF` | `if` |
+| `ELSE` | `else` |
+| `WHILE` | `while` |
+| `FOR` | `for` |
+| `REPEAT` | `repeat` |
+| `UNTIL` | `until` |
+| `DO` | `do` |
+| `SWITCH` | `switch` |
+| `CASE` | `case` |
+| `DEFAULT` | `default` |
+| `BREAK` | `break` |
+| `CONTINUE` | `continue` |
+| `RETURN` | `return` |
+| `TRUE` | `true` |
+| `FALSE` | `false` |
+| `CLASS` | `class` |
+| `THIS` | `this` |
+| `IDENTIFIER` | `identifier` |
+| `INT_LITERAL` | `integer literal` |
+| `FLOAT_LITERAL` | `floating-point literal` |
+| `STRING_LITERAL` | `string literal` |
+| `PLUS` | `+` |
+| `MINUS` | `-` |
+| `MUL` | `*` |
+| `DIV` | `/` |
+| `MOD` | `%` |
+| `LT` | `<` |
+| `GT` | `>` |
+| `LEQ` | `<=` |
+| `GEQ` | `>=` |
+| `EQ` | `==` |
+| `NEQ` | `!=` |
+| `AND` | `&&` |
+| `OR` | `\|\|` |
+| `NOT` | `!` |
+| `ASSIGN` | `=` |
+| `PLUS_ASSIGN` | `+=` |
+| `MINUS_ASSIGN` | `-=` |
+| `MUL_ASSIGN` | `*=` |
+| `DIV_ASSIGN` | `/=` |
+| `MOD_ASSIGN` | `%=` |
+| `INC` | `++` |
+| `DEC` | `--` |
+| `DOT` | `.` |
+| `LPAREN` | `(` |
+| `RPAREN` | `)` |
+| `LBRACE` | `{` |
+| `RBRACE` | `}` |
+| `SEMICOLON` | `;` |
+| `COMMA` | `,` |
+| `COLON` | `:` |
 
 ## 3. Quadruples
 
@@ -124,11 +196,14 @@ Checks implemented: duplicate declarations and classes, undeclared variables/fun
 
 Syntax error handling: the parser recovers at `;` and `)` so several independent errors are reported in one run; lexical errors are reported alongside.
 
-Invalid example (`examples/invalid.core`):
+Recovered declarations remain visible in a partial symbol table. Flow checks require a complete parse, so usage is omitted in text and returned as `null` in JSON after a parse error. No quadruples are emitted on failure. On a complete parse, `false && rhs` and `true || rhs` skip reads and writes in `rhs`. The opposite literal cases always evaluate it.
+
+The invalid demo (`examples/invalid.core`) retains `b`, `f` and `c` and reports all three errors below.
 
 ```
 Syntax error at line 2, column 9: syntax error, unexpected ;
 Syntax error at line 4, column 5: syntax error, unexpected =
+Semantic error at line 6, column 9: type mismatch in initializer of 'c': expected int, got float
 ```
 
 Semantic example (`examples/semantic_errors.core`):
@@ -149,14 +224,14 @@ Semantic error at line 15, column 9: variable 'u' is used before it is initializ
 ## 6. Reproduction and evidence
 
 ```
-make clean && make -j
-make test-all
+make clean
+make -j2 -k test-all
 ./build/compiler examples/demo.core
 ./build/compiler --json examples/demo.core
 python3 gui/app.py
 ```
 
-`make test-all`: 2 smoke, 80 parser, 139 Phase I, 9 Phase II declaration, 121 semantic, 20 quadruple golden, 23 integration tests (CLI, JSON, GUI logic).
+The clean Ubuntu 24.04 WSL run passed **401/401** automated tests across seven suites. These include 2 smoke, 80 parser, 139 Phase I, 9 Phase II declaration, 125 semantic, 20 quadruple and 26 integration cases (CLI, JSON and headless GUI logic).
 
 Exit codes: 0 success (warnings allowed), 1 invalid source or usage, 2 internal error.
 

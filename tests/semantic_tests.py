@@ -143,8 +143,12 @@ CASES = [
     ("unused parameter", "int f(int a, int b) { return a; }\nint r = f(1, 2);\nr++;\n", [(W, 1, "parameter 'b' is never used")]),
     ("unused object", "class A { };\nA a;\n", [(W, 2, "variable 'a'")]),
     ("object use via member", "class A { int v; };\nA a;\na.v = 1;\n", []),
-    # ---- syntax errors stop before semantics --------------------------------
-    ("syntax error only", "int a = ;\nint a = 1;\nint a = 2;\n", [(E, 1, "syntax error")]),
+    # ---- semantic checks on recovered declarations --------------------------------
+    ("duplicate after syntax recovery", "int a = ;\nint a = 1;\nint a = 2;\n", [(E, 1, "syntax error"), (E, 3, "duplicate declaration")]),
+    ("skipped RHS reads", "bool x; bool a = false && x; bool b = true || x;", [(W, 1, "'x'")]),
+    ("required RHS reads", "bool x; bool a = true && x;\nbool b = false || x;", [(E, 1, "initialized"), (E, 2, "initialized")]),
+    ("required RHS writes", "int x; bool setX(){ x=1; return true; } bool a=true && setX(); int y=x;", []),
+    ("skipped RHS writes", "int x; bool setX(){ x=1; return true; } bool a=true || setX(); int y=x;", [(E, 1, "initialized")]),
 ]
 
 LINE = re.compile(r"^(Lexical|Syntax|Semantic) (error|warning) at line (\d+), column (\d+): (.*)$")
