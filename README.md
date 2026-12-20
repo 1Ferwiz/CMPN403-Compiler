@@ -2,7 +2,7 @@
 
 A custom statically typed, procedural and object-oriented language compiler for the Languages and Compilers course at Cairo University, Faculty of Engineering.
 
-**Current checkpoint:** December 2, 2026 — Phase I lexical and syntax analysis implemented, integrated and tested. All 212 automated tests passed. Phase II semantic analysis and quadruple generation are pending.
+**Current checkpoint:** December 2, 2026 — Phase I lexical and syntax analysis implemented, integrated and tested. All 212 automated tests passed. Phase II (symbol table, semantic analysis, quadruples, error recovery, GUI) is implemented; see [the final report](docs/final_report.md).
 
 Repository: [1Ferwiz/CMPN403-Compiler](https://github.com/1Ferwiz/CMPN403-Compiler) (private).
 
@@ -47,8 +47,9 @@ New teammates should follow this order:
 | Full Bison parser | Completed; zero grammar conflicts |
 | Line/column tracking and lexical diagnostics | Completed and tested |
 | Comprehensive Phase I tests | Completed; 212/212 passed |
-| Symbol table, semantic analysis, quadruples | Phase II — pending |
-| Optional semantic features and GUI | Pending / scope dependent |
+| Symbol table, semantic analysis, quadruples | Phase II — implemented and tested |
+| Syntax error recovery, JSON report | Phase II — implemented and tested |
+| Bonus: constructors, `I2F` conversion, extra semantic checks, Tkinter GUI (`gui/app.py`) | Implemented |
 
 ### Work already merged
 

@@ -1,0 +1,6 @@
+// Invalid demo: independent syntax errors in one file
+int a = ;
+int b = 3;
+b = = 4;
+float f = 1.5;
+int c = f;

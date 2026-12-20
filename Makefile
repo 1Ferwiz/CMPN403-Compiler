@@ -35,7 +35,7 @@ PARSER_HPP := $(BUILD_DIR)/parser.hpp
 LEXER_CPP := $(BUILD_DIR)/lexer.cpp
 
 # Phony targets
-.PHONY: all clean test test-parser test-phase1 test-phase2 test-semantic test-ir test-all
+.PHONY: all clean test test-parser test-phase1 test-phase2 test-semantic test-ir test-integration test-all
 
 # Default target
 all: $(TARGET)
@@ -86,8 +86,12 @@ test-semantic: $(TARGET)
 test-ir: $(TARGET)
 	$(PYTHON) tests/ir_tests.py $(TARGET)
 
+# Run end-to-end CLI, JSON and GUI-logic tests
+test-integration: $(TARGET)
+	$(PYTHON) tests/phase2_integration.py
+
 # Run all available test suites
-test-all: test test-parser test-phase1 test-phase2 test-semantic test-ir
+test-all: test test-parser test-phase1 test-phase2 test-semantic test-ir test-integration
 	@echo "All test suites passed successfully."
 
 # Remove generated files

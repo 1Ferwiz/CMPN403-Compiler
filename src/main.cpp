@@ -1,7 +1,13 @@
 // CoreLang compiler command line driver.
 //
-// Usage: compiler [--syntax-only] <source-file>
+// Usage: compiler [--syntax-only] [--json] <source-file>
 //
+//   --syntax-only  lexical and syntax analysis only
+//   --json         print one JSON document on stdout (see report.hpp) instead of
+//                  the text report; diagnostics are part of the document
+//
+// Text mode writes diagnostics to stderr and the symbol table, quadruples and a
+// summary to stdout.
 // Exit status: 0 success (warnings allowed), 1 invalid source or command line,
 // 2 internal failure.
 
@@ -15,6 +21,7 @@
 #include "ir.hpp"
 #include "ir_generator.hpp"
 #include "parser.hpp"
+#include "report.hpp"
 #include "semantic.hpp"
 #include "symbol_table.hpp"
 
@@ -22,35 +29,77 @@ extern FILE* yyin;
 
 namespace {
 
-void printDiagnostics(const compiler::DiagnosticCollector& diagnostics)
+struct Options {
+    bool syntaxOnly = false;
+    bool json = false;
+    std::string source;
+    bool valid = true;
+};
+
+Options parseArguments(int argc, char* argv[])
 {
-    for (const auto& diagnostic : diagnostics.all()) {
-        std::cerr << compiler::DiagnosticCollector::format(diagnostic) << '\n';
+    Options options;
+    for (int i = 1; i < argc; ++i)
+    {
+        const std::string argument = argv[i];
+        if (argument == "--syntax-only")
+        {
+            options.syntaxOnly = true;
+        }
+        else if (argument == "--json")
+        {
+            options.json = true;
+        }
+        else if (argument.rfind("--", 0) == 0 || !options.source.empty())
+        {
+            options.valid = false;
+        }
+        else
+        {
+            options.source = argument;
+        }
     }
+    if (options.source.empty())
+    {
+        options.valid = false;
+    }
+    return options;
+}
+
+bool hasInternalError(const compiler::DiagnosticCollector& diagnostics)
+{
+    for (const auto& diagnostic : diagnostics.all())
+    {
+        if (diagnostic.phase == compiler::Phase::Internal &&
+            diagnostic.severity == compiler::Severity::Error)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace
 
 int main(int argc, char* argv[])
 {
-    const bool syntaxOnly = argc == 3 && std::string(argv[1]) == "--syntax-only";
-    const int sourceIndex = syntaxOnly ? 2 : 1;
+    const Options options = parseArguments(argc, argv);
 
-    if (argc != sourceIndex + 1)
+    if (!options.valid)
     {
         std::cerr << "Usage: "
                   << argv[0]
-                  << " [--syntax-only] <source-file>\n";
+                  << " [--syntax-only] [--json] <source-file>\n";
 
         return 1;
     }
 
-    yyin = std::fopen(argv[sourceIndex], "r");
+    yyin = std::fopen(options.source.c_str(), "r");
 
     if (yyin == nullptr)
     {
         std::cerr << "Error: Cannot open source file: "
-                  << argv[sourceIndex] << '\n';
+                  << options.source << '\n';
 
         return 1;
     }
@@ -69,37 +118,48 @@ int main(int argc, char* argv[])
         const bool parsed = result == 0 && !context.diagnostics.hasErrors();
         compiler::SymbolTable table;
         compiler::ProgramIR ir;
+        bool analyzed = false;
+        bool generated = false;
 
-        if (parsed && !syntaxOnly)
+        if (parsed && !options.syntaxOnly)
         {
             // Later passes only run on a program that parsed cleanly, so
             // recovered syntax errors cannot cause misleading name errors.
             compiler::analyzeSemantics(context.program, table, context.diagnostics);
             compiler::analyzeFlow(context.program, table, context.diagnostics);
+            analyzed = true;
             if (!context.diagnostics.hasErrors())
             {
                 ir = compiler::generateIr(context.program, table, context.diagnostics);
+                generated = !context.diagnostics.hasErrors();
             }
         }
 
-        printDiagnostics(context.diagnostics);
+        compiler::ReportInput report;
+        report.diagnostics = &context.diagnostics;
+        report.table = analyzed ? &table : nullptr;
+        report.ir = generated ? &ir : nullptr;
+        report.syntaxOnly = options.syntaxOnly;
 
-        if (parsed && !context.diagnostics.hasErrors())
+        if (options.json)
         {
-            if (syntaxOnly)
+            std::cout << compiler::renderReportJson(report);
+        }
+        else
+        {
+            std::cerr << compiler::renderDiagnosticsText(context.diagnostics);
+            std::cout << compiler::renderReportText(report);
+            if (options.syntaxOnly && context.diagnostics.hasErrors())
             {
-                std::cout << "Parsing successful.\n";
+                std::cerr << "Parsing failed.\n";
             }
-            else
-            {
-                std::cout << "Semantic analysis successful.\n\nQuadruples:\n"
-                          << compiler::formatProgram(ir);
-            }
-            return 0;
         }
 
-        std::cerr << (parsed ? "Semantic analysis failed.\n" : "Parsing failed.\n");
-        return result > 1 ? 2 : 1;
+        if (hasInternalError(context.diagnostics) || result > 1)
+        {
+            return 2;
+        }
+        return context.diagnostics.hasErrors() || result != 0 ? 1 : 0;
     }
     catch (const std::exception& error)
     {

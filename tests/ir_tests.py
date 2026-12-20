@@ -19,8 +19,12 @@ ERROR_CASES = [
 
 
 def listing(stdout):
-    start = stdout.find("\n[")
-    return stdout[start + 1:] if start >= 0 else ""
+    """The quadruple section: after the "Quadruples:" header, before the summary."""
+    start = stdout.find("Quadruples:\n")
+    end = stdout.find("\nCompilation")
+    if start < 0 or end < 0:
+        return ""
+    return stdout[start + len("Quadruples:\n"):end]
 
 
 def main():
@@ -47,7 +51,7 @@ def main():
             total += 1
             path.write_text(text)
             result = subprocess.run([str(compiler), str(path)], capture_output=True, text=True, timeout=10)
-            ok = result.returncode == 1 and "Quadruples" not in result.stdout and "(" not in result.stdout
+            ok = result.returncode == 1 and listing(result.stdout) == "" and "(CLASS" not in result.stdout
             print(f"{'PASS' if ok else 'FAIL'} {name}")
             passed += int(ok)
 

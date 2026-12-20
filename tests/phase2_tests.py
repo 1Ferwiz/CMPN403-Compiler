@@ -43,7 +43,7 @@ def main():
             if duplicate_line is None:
                 ok = (
                     result.returncode == 0
-                    and "Semantic analysis successful." in result.stdout
+                    and "Compilation successful" in result.stdout
                     and not errors
                 )
             else:

@@ -1,0 +1,15 @@
+// Invalid demo: semantic errors only
+class Point {
+    int x;
+    int y;
+};
+int x = 1;
+int x = 2;
+Point p;
+p.z = 3;
+p.x = "text";
+q.x = 1;
+Missing m;
+int unused;
+int u;
+int v = u + 1;
