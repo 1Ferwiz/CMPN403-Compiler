@@ -1,0 +1,12 @@
+class P { int x;
+float f = 1.5;
+int get() { return x;
+} void inc() { this.x++;
+x += 2;
+} };
+P p;
+p.x = 4;
+int v = p.get();
+p.inc();
+p.x *= 3;
+v = v + p.x;

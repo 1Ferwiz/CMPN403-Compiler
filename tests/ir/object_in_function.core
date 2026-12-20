@@ -1,0 +1,7 @@
+class A { int v;
+};
+int f() { A a;
+a.v = 1;
+return a.v;
+} int r = f();
+r++;

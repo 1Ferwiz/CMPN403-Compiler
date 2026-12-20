@@ -1,0 +1,13 @@
+int g = 1;
+int bump() { g += 1;
+return g;
+} int a = 2;
+a += bump();
+float f = 1.5;
+f += a;
+f++;
+a -= 1;
+a *= 2;
+a /= 3;
+a %= 2;
+f = f + a;

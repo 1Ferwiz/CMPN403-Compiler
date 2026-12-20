@@ -1,0 +1,23 @@
+[main]
+(ASSIGN, 1, _, g#1)
+(ASSIGN, g#1, _, t1)
+(CALL, bump, 0, t2)
+(ARG, t1, 0, _)
+(ARG, t2, 1, _)
+(CALL, add, 2, t3)
+(ASSIGN, t3, _, r#1)
+(ASSIGN, g#1, _, t4)
+(CALL, bump, 0, t5)
+(ADD, t4, t5, t6)
+(ASSIGN, t6, _, s#1)
+(ADD, r#1, s#1, t7)
+(ASSIGN, t7, _, r#1)
+[function bump]
+(ADD, g#1, 1, t1)
+(ASSIGN, t1, _, g#1)
+(RET, g#1, _, _)
+[function add]
+(PARAM, 0, _, a#1)
+(PARAM, 1, _, b#1)
+(ADD, a#1, b#1, t1)
+(RET, t1, _, _)

@@ -1,6 +1,6 @@
 # CoreLang Phase II implementation plan
 
-The branch starts from `1ad2f1d`. The baseline recognizes the complete Phase I syntax and checks duplicate variables, constants and parameters. The 221 existing tests are a migration gate. The architecture files describe future implementation and the baseline compiler remains the runnable checkpoint until each module is wired in.
+This document records the original milestones from the declaration checkpoint. The integration branch implements the pipeline. See [verification](VERIFICATION.md) for current results and [the final report](../final_report.md) for examples.
 
 Authority is the CMP(N)403 Project Document, pp. 1–3, then [the CoreLang specification](../language_spec.md), [the grammar](../grammar.md), and [the token catalog](../tokens.md). The scope is a Flex/Bison compiler front end that accepts a source file and produces diagnostics, the symbol table, and quadruples. The final submission includes source and a report. The assignment places Phase II in week 14.
 

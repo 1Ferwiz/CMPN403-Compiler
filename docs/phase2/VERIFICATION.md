@@ -1,6 +1,6 @@
 # Phase II coverage and acceptance
 
-Map of the CMP(N)403 Project Document pp. 1–3 to the design and its acceptance evidence. An item is complete when its implementation is integrated and its listed evidence passes. Architecture files alone satisfy the handoff, while implementation and acceptance remain future milestones.
+The matrix maps course requirements to acceptance evidence. The integration branch includes all seven automated suites. Manual submission checks are listed separately below.
 
 | Assignment item | Work | Evidence required |
 |---|---|---|
@@ -21,11 +21,8 @@ Map of the CMP(N)403 Project Document pp. 1–3 to the design and its acceptance
 | **Bonus** additional semantic checks | M2, M3, M6 | Constant direct/compound/update writes, undeclared names and calls, invalid function return/arguments, misplaced break/continue, duplicate case/member, and invalid `this`. |
 | **Bonus** GUI | M6 | Open or type valid and invalid source, compile with the same binary as CLI, show all sections, preserve exit/diagnostic information, and handle missing executable or failed subprocess. Run a Tk display smoke test. |
 
-## Command gates
+## Verification
 
-1. Start in the project root on Ubuntu or WSL with Make, Flex, Bison 3.8+, G++ with C++17, and Python 3. Run `make clean && make -j && make test-all`. The architecture baseline uses 2 smoke, 80 parser, 130 Phase I end-to-end and 9 declaration cases.
-2. Extend `make test-all` when `tests/phase2_integration.py` has executable cases. Keep syntax-only acceptance separate from semantic checks. Validate both stdout and stderr and exit status from real CLI calls.
-3. Run a valid class demo and an invalid source with independent errors. Inspect semantic warnings, symbols, and a known quadruple sequence. After structured output is implemented, check that JSON and human-readable output describe the same result.
-4. For the final submission, follow [the report outline](../final_report.md), record actual commands and results, and confirm the package excludes generated build files. Verify a clean checkout reproduces those results. Have another teammate repeat the demo and GUI smoke test.
+A clean Ubuntu 24.04 WSL build with `make clean` followed by `make -j2 -k test-all` passed 401/401 tests. The [report](../final_report.md#6-reproduction-and-evidence) lists counts by suite. Recovery cases cover retained symbols, malformed signatures and EOF. Flow cases cover skipped and required reads and writes.
 
-The scope chart covers the requirements and bonuses specified in the course PDF. Implementation evidence and grading follow the acceptance gates above.
+Before submission, repeat the demo and GUI check on the presentation machine, confirm team credits, record the submitted revision and exclude generated files from the package.

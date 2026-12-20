@@ -1,6 +1,6 @@
 # Quadruple contract
 
-Every instruction is `(op, arg1, arg2, result)`. Empty operands are printed as `_`. A program contains a class layout table, a top-level instruction region, and separately named callable regions. Match the wire format in [HANDOFF](HANDOFF.md). Opcodes below are proposed and must be synchronized with implementation and the final report.
+Every instruction is `(op, arg1, arg2, result)`. Empty operands are printed as `_`. A program contains a class layout table, a top-level instruction region, and separately named callable regions. Match the wire format in [HANDOFF](HANDOFF.md). See the [final report](../final_report.md#3-quadruples) for sample instructions.
 
 | Operations | Fields and effect |
 |---|---|
@@ -45,3 +45,33 @@ For `int x = 5 + 2 * 3;`, with resolved symbol `x#1`:
 ```
 
 Document every opcode that the final compiler emits, its fields, and at least one example of field access, object creation, method invocation and constructor invocation.
+
+## Emitted format (as implemented)
+
+The compiler prints regions in this order: `[layout]`, `[main]`, then `[function f]`, `[constructor C.C]` and `[method C.m]` regions. Constructors are named `Class.Class`. Symbols print as `name#ordinal` (`x#1`); the receiver prints as `this`. Temporaries `tN` and labels `LN` restart in every region. Operand kinds: none (`_`), int/float/bool/string literal, symbol, temporary, label, class, member (`Class.member`), slot and count.
+
+Real output for a class with a constructor, method call and widening:
+
+```text
+[layout]
+(CLASS, Counter, _, _)
+(FIELD, Counter.value, 1, Counter)
+[main]
+(OBJ_NEW, Counter, _, c#1)
+(ARG, c#1, 0, _)
+(ARG, 5, 1, _)
+(CALL_CTOR, Counter.Counter, 2, _)
+(ARG, c#1, 0, _)
+(ARG, 2, 1, _)
+(CALL_METHOD, Counter.inc, 2, _)
+(I2F, v#1, _, t2)
+[method Counter.inc]
+(PARAM, 0, _, this)
+(PARAM, 1, _, a#1)
+(LOAD_FIELD, this, Counter.value, t1)
+(ADD, t1, a#1, t2)
+(STORE_FIELD, this, Counter.value, t2)
+(RET, _, _, _)
+```
+
+Quadruples are produced only when the program has no errors; otherwise the report says they were not generated.

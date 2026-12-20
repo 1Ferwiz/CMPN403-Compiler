@@ -7,9 +7,20 @@
 
 %{
     #include "parser.hpp"
+    #include "diagnostics.hpp"
 
     #include <iostream>
     #include <string>
+
+    namespace compiler {
+        /* Lexical errors go to this collector when main installs one. */
+        static DiagnosticCollector* lexer_sink = nullptr;
+
+        void setLexerDiagnostics(DiagnosticCollector* sink)
+        {
+            lexer_sink = sink;
+        }
+    }
 
     #define YY_DECL compiler::Parser::symbol_type yylex()
 
@@ -55,8 +66,17 @@
     #define YY_USER_ACTION advance_location(yytext, yyleng);
 
     static void report_lexical_error(const compiler::location& where,
+                                     const std::string& code,
                                      const std::string& message)
     {
+        if (compiler::lexer_sink != nullptr)
+        {
+            compiler::Span span{{where.begin.line, where.begin.column},
+                                {where.end.line, where.end.column}};
+            compiler::lexer_sink->error(compiler::Phase::Lexical, code, message, span);
+            return;
+        }
+
         std::cerr << "Lexical error at line " << where.begin.line
                   << ", column " << where.begin.column
                   << ": " << message << '\n';
@@ -103,7 +123,7 @@
 <COMMENT>[^*\r\n]+         { /* Ignore comment text. */ }
 <COMMENT>"*"                { /* A star not followed by slash. */ }
 <COMMENT><<EOF>>            {
-                                report_lexical_error(comment_location,
+                                report_lexical_error(comment_location, "unterminated-comment",
                                     "unterminated block comment");
                                 BEGIN(INITIAL);
                                 return compiler::Parser::make_INVALID(
@@ -129,13 +149,13 @@
 <STRING>\\[nt\"\\]        { string_lexeme.append(yytext, yyleng); }
 <STRING>[^\"\\\r\n]+      { string_lexeme.append(yytext, yyleng); }
 <STRING>\\[^\r\n]         {
-                                report_lexical_error(loc,
+                                report_lexical_error(loc, "invalid-escape",
                                     "invalid escape sequence in string literal");
                                 BEGIN(STRING_ERROR);
                                 return compiler::Parser::make_INVALID(loc);
                             }
 <STRING>\\                  {
-                                report_lexical_error(string_location,
+                                report_lexical_error(string_location, "unterminated-string",
                                     "unterminated string literal");
                                 BEGIN(STRING_ERROR);
                                 return compiler::Parser::make_INVALID(
@@ -143,13 +163,13 @@
                                 );
                             }
 <STRING>(\r\n|\r|\n)     {
-                                report_lexical_error(string_location,
+                                report_lexical_error(string_location, "newline-in-string",
                                     "newline in string literal");
                                 BEGIN(INITIAL);
                                 return compiler::Parser::make_INVALID(loc);
                             }
 <STRING><<EOF>>             {
-                                report_lexical_error(string_location,
+                                report_lexical_error(string_location, "unterminated-string",
                                     "unterminated string literal");
                                 BEGIN(INITIAL);
                                 return compiler::Parser::make_INVALID(
@@ -226,7 +246,7 @@
                             }
 
 .                           {
-                                report_lexical_error(loc,
+                                report_lexical_error(loc, "unsupported-character",
                                     std::string("unsupported character '")
                                         + yytext[0] + "'");
                                 return compiler::Parser::make_INVALID(loc);

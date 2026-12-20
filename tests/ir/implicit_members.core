@@ -1,0 +1,10 @@
+class A { int v;
+void inc() { v = v + 1;
+} void twice() { inc();
+this.inc();
+} int get(int k) { return v + k;
+} };
+A a;
+a.twice();
+int r = a.get(a.get(1));
+r++;
