@@ -19,7 +19,7 @@
 
 namespace compiler {
 
-enum class BaseType { Int, Float, Bool, String, Void, Object, Error };
+enum class BaseType { Int, Float, Bool, String, Char, Void, Object, Error };
 
 // A resolved type. Object types name their class by symbol id.
 struct Type {
@@ -61,7 +61,7 @@ struct Reference {
     Type type;
 };
 
-enum class ExprKind { IntLit, FloatLit, BoolLit, StringLit, Ref, Call, Unary, Binary, Error };
+enum class ExprKind { IntLit, FloatLit, BoolLit, StringLit, CharLit, Ref, Call, Update, Unary, Binary, Error };
 
 struct Expr;
 using ExprPtr = std::shared_ptr<Expr>;
@@ -73,7 +73,9 @@ struct Expr {
     std::string text;  // literal lexeme (strings keep their quotes)
     UnaryOp unaryOp = UnaryOp::Plus;
     BinaryOp binaryOp = BinaryOp::Add;
-    Reference ref;               // Ref and Call
+    Reference ref;               // Ref, Call and Update
+    bool increment = true;       // Update: increment or decrement
+    bool prefix = false;         // Update: new or old value
     std::vector<ExprPtr> args;   // Call
     ExprPtr lhs;                 // Unary operand, Binary left
     ExprPtr rhs;                 // Binary right
@@ -150,11 +152,9 @@ struct Stmt {
     int ctorSymbol = -1;        // explicit constructor that runs, or -1
     int objectSymbol = -1;
 
-    // Assign / Update
+    // Assign (an Update statement instead holds an Update expression).
     Reference ref;
     AssignOp assignOp = AssignOp::Assign;
-    bool increment = true;
-    bool prefix = false;
 
     // Condition, selector, returned value, assigned value or call expression.
     ExprPtr expr;
@@ -193,6 +193,7 @@ inline const char* baseTypeName(BaseType base)
     case BaseType::Float: return "float";
     case BaseType::Bool: return "bool";
     case BaseType::String: return "string";
+    case BaseType::Char: return "char";
     case BaseType::Void: return "void";
     case BaseType::Object: return "object";
     case BaseType::Error: return "<error>";

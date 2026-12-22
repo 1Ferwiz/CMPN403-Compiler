@@ -1,0 +1,4 @@
+int x = 1;
+bool skipped = false && (++x > 0);
+bool alsoSkipped = true || (x-- > 0);
+bool required = true && (x++ > 0);

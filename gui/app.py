@@ -380,14 +380,15 @@ def main():
     tokens = re.compile(
         r'(?P<comment>/\*[\s\S]*?(?:\*/|\Z)|//[^\r\n]*)'
         r'|(?P<string>"(?:\\[^\r\n]|[^"\\\r\n])*"?)'
-        r'|(?P<type>\b(?:int|float|bool|string|void)\b)'
+        r"|(?P<character>'(?:\\[^\r\n]|[^'\\\r\n])*'?)"
+        r'|(?P<type>\b(?:int|float|bool|string|char|void)\b)'
         r'|(?P<keyword>\b(?:const|if|else|while|for|repeat|until|do|switch|case|default|'
         r'break|continue|return|class|this)\b)'
         r'|(?P<literal>\b(?:true|false)\b)'
         r'|(?P<number>\b\d+(?:\.\d+)?\b)'
         r'|(?P<operator>[+*/%<>=!&|.-]+)'
     )
-    token_colors = {"comment": "#8FB4A3", "string": "#F5B6A9", "type": "#8FD6A4",
+    token_colors = {"comment": "#8FB4A3", "string": "#F5B6A9", "character": "#F5B6A9", "type": "#8FD6A4",
                     "keyword": "#F7A5B3", "literal": gold, "number": gold,
                     "operator": "#9AD9DE"}
     for tag, color in token_colors.items():

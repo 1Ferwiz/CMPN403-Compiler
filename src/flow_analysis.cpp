@@ -410,6 +410,11 @@ private:
         case ExprKind::Ref:
             flowRef(expr->ref);
             break;
+        case ExprKind::Update:
+            if (!expr->type.isError()) {
+                flowTarget(expr->ref, true);
+            }
+            break;
         case ExprKind::Call:
             for (const auto& arg : expr->args) {
                 flowExpr(arg);
@@ -512,11 +517,16 @@ private:
             applyCall(stmt.ctorSymbol, stmt.span);
             break;
         case StmtKind::Assign:
+            // Compound assignments capture their old target before evaluating
+            // an RHS that may modify it, matching the IR generation order.
+            if (stmt.assignOp != AssignOp::Assign) {
+                flowRef(stmt.ref);
+            }
             flowExpr(stmt.expr);
-            flowTarget(stmt.ref, stmt.assignOp != AssignOp::Assign);
+            flowTarget(stmt.ref, false);
             break;
         case StmtKind::Update:
-            flowTarget(stmt.ref, true);
+            flowExpr(stmt.expr);
             break;
         case StmtKind::CallStmt:
             flowExpr(stmt.expr);
