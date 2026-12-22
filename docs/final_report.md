@@ -124,6 +124,13 @@ Prefix and postfix updates use the existing ADD/SUB operations with
 writes to the target. A postfix update saves its original value when
 used in an expression; a prefix update yields the new temporary.
 
+An if or else accepts a single statement or a block, and an else binds
+to the nearest unmatched if. Default parameters are type-checked at
+declaration time and omitted arguments are filled at the call site using
+the existing ARG and CALL instruction conventions. Default expressions
+contain literals and pure operators, and required parameters precede
+optional parameters.
+
 ## 4. Classes and objects
 
 Source:
@@ -241,7 +248,7 @@ make -j2 -k test-all
 python3 gui/app.py
 ```
 
-The clean Ubuntu 24.04 WSL run passed **451/451** automated tests across seven suites. These include 2 smoke, 85 parser, 158 Phase I, 9 Phase II declaration, 145 semantic, 24 quadruple and 28 integration cases (CLI, JSON and headless GUI logic). Three live GUI checks also passed for character highlighting, update expressions and error reporting.
+The clean Ubuntu 24.04 WSL run passed **495/495** automated tests across seven suites. These include 2 smoke, 90 parser, 169 Phase I, 9 Phase II declaration, 168 semantic, 27 quadruple and 30 integration cases (CLI, JSON and headless GUI logic). Live GUI checks passed for character highlighting, update expressions, unbraced conditionals, default arguments and error reporting.
 
 Exit codes: 0 success (warnings allowed), 1 invalid source or usage, 2 internal error.
 

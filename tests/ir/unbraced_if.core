@@ -1,0 +1,9 @@
+int x = 0;
+bool a = true, b = false;
+if (a)
+    if (b) x = 1;
+    else x = 2;
+while (x < 5) {
+    if (++x >= 4) break;
+    if (x == 3) continue;
+}

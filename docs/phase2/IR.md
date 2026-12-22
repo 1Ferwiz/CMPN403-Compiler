@@ -26,6 +26,7 @@ Operands retain kind and identity internally. Use distinct operand kinds for mis
 ## Lowering rules
 
 - Emit left operands and arguments in source order. Evaluate nested calls and materialize argument values before emitting the outer call's ARG instructions. Preserve an earlier argument value if a later argument can mutate the same variable or field.
+- When a call omits trailing default parameters, semantic analysis appends the validated closed expressions after explicit arguments. The existing argument generator evaluates the complete list, applies annotated widening, and emits every ARG slot. Method and constructor calls also include the receiver at slot zero.
 - Short-circuit boolean operators use branch labels. If the result is needed as a value, assign both reachable outcomes to one bool temporary and join at a common label.
 - If/else uses a conditional branch and a join. While continues to its condition. For continues to its update and then its condition. Do-while and repeat-until continue to their trailing condition. Repeat-until repeats when the condition is false.
 - A switch saves its selector once, emits comparisons to signed case values and then jumps to a matching label, a default label or the end. Emit section bodies consecutively for fall-through. A break jumps to the nearest loop or switch exit. A continue uses the nearest loop's continuation label even inside a switch.
