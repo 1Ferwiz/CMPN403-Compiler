@@ -101,12 +101,25 @@
             return node;
         }
 
+        compiler::ExprPtr makeUpdate(compiler::ParseContext& ctx,
+                                     compiler::Reference ref,
+                                     bool increment, bool prefix,
+                                     const compiler::location& loc)
+        {
+            auto node = ctx.newExpr(compiler::ExprKind::Update, spanOf(loc));
+            node->ref = std::move(ref);
+            node->increment = increment;
+            node->prefix = prefix;
+            return node;
+        }
+
         compiler::BaseType literalType(const compiler::Expr& e)
         {
             switch (e.kind) {
             case compiler::ExprKind::IntLit: return compiler::BaseType::Int;
             case compiler::ExprKind::FloatLit: return compiler::BaseType::Float;
             case compiler::ExprKind::BoolLit: return compiler::BaseType::Bool;
+            case compiler::ExprKind::CharLit: return compiler::BaseType::Char;
             default: return compiler::BaseType::String;
             }
         }
@@ -117,11 +130,12 @@
 %token END 0 "end of file"
 %token INVALID "invalid character"
 
-/* Reserved keywords (23) */
+/* Reserved keywords */
 %token INT_TYPE     "int"
 %token FLOAT_TYPE   "float"
 %token BOOL_TYPE    "bool"
 %token STRING_TYPE  "string"
+%token CHAR_TYPE    "char"
 %token VOID_TYPE    "void"
 %token CONST        "const"
 %token IF           "if"
@@ -142,11 +156,12 @@
 %token CLASS        "class"
 %token THIS         "this"
 
-/* Identifiers and literals (4): original lexemes. */
+/* Identifiers and literals: original lexemes. */
 %token <std::string> IDENTIFIER      "identifier"
 %token <std::string> INT_LITERAL     "integer literal"
 %token <std::string> FLOAT_LITERAL   "floating-point literal"
 %token <std::string> STRING_LITERAL  "string literal"
+%token <std::string> CHAR_LITERAL    "character literal"
 
 /* Operators (23) and delimiters (7) */
 %token PLUS           "+"
@@ -203,7 +218,8 @@
 %type <compiler::SwitchCase> case_section
 %type <std::string> signed_integer
 %type <compiler::ExprPtr> expression expression_opt logical_or logical_and equality
-%type <compiler::ExprPtr> relational additive multiplicative unary primary literal call
+%type <compiler::ExprPtr> relational additive multiplicative unary postfix primary literal call
+%type <compiler::ExprPtr> prefix_update postfix_update update_expression
 
 %start program
 
@@ -267,6 +283,7 @@ primitive_type:
     | FLOAT_TYPE  { $$ = compiler::BaseType::Float; }
     | BOOL_TYPE   { $$ = compiler::BaseType::Bool; }
     | STRING_TYPE { $$ = compiler::BaseType::String; }
+    | CHAR_TYPE   { $$ = compiler::BaseType::Char; }
 ;
 
 declaration:
@@ -592,34 +609,30 @@ assignment_operator:
 ;
 
 update:
-      reference INC
+      update_expression
       {
           $$ = parseContext.newStmt(compiler::StmtKind::Update, spanOf(@$));
-          $$->ref = $1;
-          $$->increment = true;
-          $$->prefix = false;
+          $$->expr = $1;
       }
-    | reference DEC
-      {
-          $$ = parseContext.newStmt(compiler::StmtKind::Update, spanOf(@$));
-          $$->ref = $1;
-          $$->increment = false;
-          $$->prefix = false;
-      }
-    | INC reference
-      {
-          $$ = parseContext.newStmt(compiler::StmtKind::Update, spanOf(@$));
-          $$->ref = $2;
-          $$->increment = true;
-          $$->prefix = true;
-      }
+;
+
+update_expression:
+      prefix_update             { $$ = $1; }
+    | postfix_update            { $$ = $1; }
+;
+
+prefix_update:
+      INC reference
+      { $$ = makeUpdate(parseContext, $2, true, true, @$); }
     | DEC reference
-      {
-          $$ = parseContext.newStmt(compiler::StmtKind::Update, spanOf(@$));
-          $$->ref = $2;
-          $$->increment = false;
-          $$->prefix = true;
-      }
+      { $$ = makeUpdate(parseContext, $2, false, true, @$); }
+;
+
+postfix_update:
+      reference INC
+      { $$ = makeUpdate(parseContext, $1, true, false, @$); }
+    | reference DEC
+      { $$ = makeUpdate(parseContext, $1, false, false, @$); }
 ;
 
 
@@ -912,13 +925,19 @@ multiplicative:
 ;
 
 unary:
-      primary                   { $$ = $1; }
+      postfix                   { $$ = $1; }
+    | prefix_update             { $$ = $1; }
     | PLUS unary
       { $$ = makeUnary(parseContext, compiler::UnaryOp::Plus, $2, @$); }
     | MINUS unary
       { $$ = makeUnary(parseContext, compiler::UnaryOp::Minus, $2, @$); }
     | NOT unary
       { $$ = makeUnary(parseContext, compiler::UnaryOp::Not, $2, @$); }
+;
+
+postfix:
+      primary                   { $$ = $1; }
+    | postfix_update            { $$ = $1; }
 ;
 
 primary:
@@ -939,6 +958,8 @@ literal:
       { $$ = makeLiteral(parseContext, compiler::ExprKind::FloatLit, $1, @$); }
     | STRING_LITERAL
       { $$ = makeLiteral(parseContext, compiler::ExprKind::StringLit, $1, @$); }
+    | CHAR_LITERAL
+      { $$ = makeLiteral(parseContext, compiler::ExprKind::CharLit, $1, @$); }
     | TRUE
       { $$ = makeLiteral(parseContext, compiler::ExprKind::BoolLit, "true", @$); }
     | FALSE

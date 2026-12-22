@@ -41,12 +41,12 @@ New teammates should follow this order:
 | University requirements and previous project reference analysis | Completed |
 | CoreLang language design and `.core` extension | Completed |
 | Language specification | Completed and merged |
-| Token specification (59 named tokens) | Completed and merged |
+| Token specification (61 named tokens) | Implemented and verified |
 | Complete CFG documentation | Implemented and validated |
 | Full Flex scanner | Completed and integrated |
 | Full Bison parser | Completed; zero grammar conflicts |
 | Line/column tracking and lexical diagnostics | Completed and tested |
-| Comprehensive Phase I tests | Completed; 221/221 passed |
+| Comprehensive Phase I tests | Completed; 245/245 passed |
 | Symbol table, semantic analysis, quadruples | Phase II — implemented and tested |
 | Syntax error recovery, JSON report | Phase II — implemented and tested |
 | Bonus: constructors, `I2F` conversion, extra semantic checks, Tkinter GUI (`gui/app.py`) | Implemented |
@@ -85,15 +85,15 @@ The final compiler is expected to accept a source file and display corresponding
 
 CoreLang uses `.core` source files, explicit static types and C++-inspired syntax. It is a custom language, not a subset guaranteed to behave like C++.
 
-- Primitive types: `int`, `float`, `bool`, `string`; `void` only for returns. Class names are object types.
-- Variables, constants, arithmetic/relational/logical expressions, assignments, compound assignments, standalone prefix/postfix updates.
+- Primitive types: `int`, `float`, `bool`, `string`, `char`; `void` only for returns. Class names are object types.
+- Variables, constants, arithmetic/relational/logical expressions, assignments, compound assignments, and prefix/postfix updates in expressions, statements and for-loop clauses.
 - `if`, `else`, `while`, `repeat-until`, `for`, `switch`, and additional `do-while`; `break`, `continue`, `return`.
 - Nested lexical scopes, declaration-before-use, shadowing across scopes, no duplicate declarations in one scope. Global executable statements are allowed; `main()` is not required.
 - Classes, primitive attributes, methods, object construction directly through declarations, dot access, and `this` inside methods/constructors. No `new` keyword. All members publicly accessible.
 - Constructors: supported bonus, one per class, no overloading; constructor syntax implemented and tested.
-- Ordinary variables without initializers remain uninitialized, including globals. Primitive object attributes receive default values (0, 0.0, false, empty string) unless initialized otherwise.
+- Ordinary variables without initializers remain uninitialized, including globals. Primitive object attributes receive default values (0, 0.0, false, empty string, `'\0'`) unless initialized otherwise.
 - Conditions require `bool`. Logical AND/OR short-circuit. Implicit int-to-float conversion is a supported bonus; no implicit narrowing.
-- Assignments and increment/decrement are not general expressions. Switch accepts signed integer literal labels, optional last default, and fall-through.
+- Assignments are statements. Prefix and postfix updates distinguish the new and old value. Switch accepts signed integer literal labels, optional last default, and fall-through.
 - Arrays, square brackets, pointers, explicit allocation, inheritance, polymorphism, overloading, object copying and object-valued function parameters/returns are outside the initial scope.
 
 Example of supported Phase I syntax:
@@ -329,13 +329,13 @@ Generated files are kept inside `build/` and ignored by Git.
 | `make -j` | Parallel build |
 | `make clean` | Remove generated files |
 | `make test` | Run 2 integration smoke tests |
-| `make test-parser` | Run 80 independent parser tests |
-| `make test-phase1` | 139 syntax-only CLI cases |
+| `make test-parser` | Run 85 independent parser tests |
+| `make test-phase1` | 158 syntax-only CLI cases |
 | `make test-phase2` | 9 declaration cases |
-| `make test-semantic` | 125 semantic and flow cases |
-| `make test-ir` | 20 quadruple cases |
-| `make test-integration` | 26 CLI, JSON and headless GUI cases |
-| `make test-all` | All 401 tests across seven suites |
+| `make test-semantic` | 145 semantic and flow cases |
+| `make test-ir` | 24 quadruple cases |
+| `make test-integration` | 28 CLI, JSON and headless GUI cases |
+| `make test-all` | All 451 tests across seven suites |
 
 ### Run the compiler
 
@@ -402,8 +402,8 @@ Use `--syntax-only` to check lexical and syntax rules independently of semantic 
 The parser owns token declarations. The lexer includes
 the generated `parser.hpp` and returns typed token objects.
 
-Preserve the 59-token contract and original lexeme values
-for identifiers, integers, floats and strings.
+Preserve the 61-token contract and original lexeme values
+for identifiers, integers, floats, strings and characters.
 
 Keep source locations consistent across both components.
 Any changes to language syntax must be reflected in the

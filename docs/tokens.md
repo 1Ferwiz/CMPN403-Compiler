@@ -20,12 +20,12 @@ CoreLang is case-sensitive.
 
 | Category | Count |
 |---|---:|
-| Reserved keywords | 23 |
-| Identifiers and literals | 4 |
+| Reserved keywords | 24 |
+| Identifiers and literals | 5 |
 | Operators | 23 |
 | Delimiters | 7 |
 | Scanner-control tokens | 2 |
-| Total | 59 |
+| Total | 61 |
 
 ## 3. Reserved Keywords
 
@@ -37,6 +37,7 @@ Keywords cannot be used as identifiers.
 | float | FLOAT_TYPE | Floating-point type |
 | bool | BOOL_TYPE | Boolean type |
 | string | STRING_TYPE | String type |
+| char | CHAR_TYPE | Single ASCII character type |
 | void | VOID_TYPE | No return value |
 | const | CONST | Constant declaration |
 | if | IF | Conditional statement |
@@ -175,6 +176,30 @@ Boolean literals are recognized as reserved keywords.
 | false | FALSE |
 
 A separate BOOL_LITERAL token is not required.
+
+### 5.5 Character Literals
+
+Token: CHAR_LITERAL
+
+Semantic value: std::string (the original quoted spelling).
+
+A character literal contains exactly one printable ASCII character,
+excluding an unescaped single quote or backslash, or one supported escape.
+
+Examples:
+
+    'A'
+    '#'
+    ' '
+    '\n'
+    '\t'
+    '\r'
+    '\0'
+    '\''
+    '\\'
+
+Invalid escapes, empty and multiple-character literals, raw control or
+non-ASCII bytes, newlines and unterminated literals produce lexical errors.
 
 ## 6. Arithmetic Operators
 
@@ -335,6 +360,7 @@ The following tokens carry std::string values:
     INT_LITERAL
     FLOAT_LITERAL
     STRING_LITERAL
+    CHAR_LITERAL
 
 The remaining tokens do not carry semantic values.
 
@@ -361,6 +387,7 @@ Implementation rules:
 - Comments are recognized before ordinary division.
 - Strings are processed using the exclusive STRING and
   STRING_ERROR start conditions.
+- The exclusive CHARACTER start condition scans single-quoted literals.
 - Whitespace is ignored.
 - Unknown characters are handled by the final
   fallback rule.
@@ -539,7 +566,7 @@ between the lexer and parser implementations.
 
 The complete lexical analyzer is implemented in src/lexer.l.
 
-Its 59 distinct token constructors match all 59 named token
+Its 61 distinct token constructors match all 61 named token
 declarations in src/parser.y.
 
 The implementation uses the exclusive Flex start conditions:
@@ -548,14 +575,15 @@ The implementation uses the exclusive Flex start conditions:
 - STRING: scanning string literal contents.
 - STRING_ERROR: discarding malformed string contents if
   scanning continues after a reported error.
+- CHARACTER: validating one single-quoted character or escape.
 
 Invalid lexical input produces a location-aware diagnostic
 and returns INVALID to the parser. The parser may subsequently
 report a syntax error for that invalid token.
 
-The integrated compiler passed all 130 end-to-end tests on
-December 2, 2026. These include keyword recognition, numeric
-literals, comments, valid and invalid string escapes, malformed
+The integrated compiler passed all 158 Phase I end-to-end tests.
+These include keyword recognition, numeric and character literals,
+comments, valid and invalid string and character escapes, malformed
 input, source locations, line endings and EOF handling.
 
 The tests are available in tests/phase1_tests.py and can be

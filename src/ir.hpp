@@ -33,6 +33,7 @@ enum class OperandKind {
     Float,
     Bool,
     String,
+    Char,
     Symbol,  // resolved variable, constant, parameter, object, function (id = symbol id)
     Temp,    // compiler temporary
     Label,   // region-local jump target
@@ -61,7 +62,7 @@ struct Operand {
     bool isLiteral() const
     {
         return kind == OperandKind::Int || kind == OperandKind::Float ||
-               kind == OperandKind::Bool || kind == OperandKind::String;
+               kind == OperandKind::Bool || kind == OperandKind::String || kind == OperandKind::Char;
     }
 };
 

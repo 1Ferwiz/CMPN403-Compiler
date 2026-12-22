@@ -3,7 +3,7 @@
 %option nounput
 %option nodefault
 
-%x COMMENT STRING STRING_ERROR
+%x COMMENT STRING STRING_ERROR CHARACTER
 
 %{
     #include "parser.hpp"
@@ -32,6 +32,10 @@
     static compiler::location string_location;
     static compiler::location comment_location;
     static std::string string_lexeme;
+    static compiler::location character_location;
+    static std::string character_lexeme;
+    static std::string character_error;
+    static int character_units;
 
     /* Advance the half-open Bison location for a matched lexeme. Treat
      * CRLF as one newline, and also support lone CR or LF line endings. */
@@ -91,6 +95,7 @@
 "float"                     { return compiler::Parser::make_FLOAT_TYPE(loc); }
 "bool"                      { return compiler::Parser::make_BOOL_TYPE(loc); }
 "string"                    { return compiler::Parser::make_STRING_TYPE(loc); }
+"char"                      { return compiler::Parser::make_CHAR_TYPE(loc); }
 "void"                      { return compiler::Parser::make_VOID_TYPE(loc); }
 "const"                     { return compiler::Parser::make_CONST(loc); }
 "if"                        { return compiler::Parser::make_IF(loc); }
@@ -184,6 +189,59 @@
 <STRING_ERROR>\\           { /* Discard a trailing escape marker. */ }
 <STRING_ERROR>(\r\n|\r|\n) { BEGIN(INITIAL); }
 <STRING_ERROR><<EOF>>      { BEGIN(INITIAL); return compiler::Parser::make_END(loc); }
+
+    /* A character contains one printable ASCII byte or one supported escape. */
+"'"                         {
+                                character_location = loc;
+                                character_lexeme = "'";
+                                character_error.clear();
+                                character_units = 0;
+                                BEGIN(CHARACTER);
+                            }
+<CHARACTER>"'"              {
+                                character_lexeme += "'";
+                                character_location.end = loc.end;
+                                BEGIN(INITIAL);
+                                if (character_error.empty() && character_units != 1)
+                                    character_error = "character literal must contain exactly one character";
+                                if (!character_error.empty()) {
+                                    report_lexical_error(character_location,
+                                        "invalid-character-literal", character_error);
+                                    return compiler::Parser::make_INVALID(character_location);
+                                }
+                                return compiler::Parser::make_CHAR_LITERAL(character_lexeme,
+                                                                           character_location);
+                            }
+<CHARACTER>\\[ntr0'\\]      {
+                                character_lexeme.append(yytext, yyleng);
+                                ++character_units;
+                            }
+<CHARACTER>\\[^\r\n]        {
+                                character_error = "invalid escape sequence in character literal";
+                                ++character_units;
+                            }
+<CHARACTER>\\               { character_error = "invalid escape sequence in character literal"; }
+<CHARACTER>[^'\\\r\n]       {
+                                const unsigned char c = yytext[0];
+                                if (c < 0x20 || c > 0x7e)
+                                    character_error = "character literal requires a printable ASCII character or escape";
+                                character_lexeme.append(yytext, yyleng);
+                                ++character_units;
+                            }
+<CHARACTER>(\r\n|\r|\n)     {
+                                character_location.end = loc.end;
+                                report_lexical_error(character_location, "newline-in-character",
+                                    "newline in character literal");
+                                BEGIN(INITIAL);
+                                return compiler::Parser::make_INVALID(character_location);
+                            }
+<CHARACTER><<EOF>>           {
+                                character_location.end = loc.end;
+                                report_lexical_error(character_location, "unterminated-character",
+                                    "unterminated character literal");
+                                BEGIN(INITIAL);
+                                return compiler::Parser::make_INVALID(character_location);
+                            }
 
     /* Identifiers and numeric literals. */
 [a-zA-Z_][a-zA-Z0-9_]*     {

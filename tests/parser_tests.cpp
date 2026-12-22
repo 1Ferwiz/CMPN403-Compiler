@@ -24,6 +24,7 @@ compiler::Parser::symbol_type yylex()
     if (token == "FLOAT_TYPE") return compiler::Parser::make_FLOAT_TYPE(loc);
     if (token == "BOOL_TYPE") return compiler::Parser::make_BOOL_TYPE(loc);
     if (token == "STRING_TYPE") return compiler::Parser::make_STRING_TYPE(loc);
+    if (token == "CHAR_TYPE") return compiler::Parser::make_CHAR_TYPE(loc);
     if (token == "VOID_TYPE") return compiler::Parser::make_VOID_TYPE(loc);
     if (token == "CONST") return compiler::Parser::make_CONST(loc);
     if (token == "IF") return compiler::Parser::make_IF(loc);
@@ -47,6 +48,7 @@ compiler::Parser::symbol_type yylex()
     if (token == "INT_LITERAL") return compiler::Parser::make_INT_LITERAL("sample", loc);
     if (token == "FLOAT_LITERAL") return compiler::Parser::make_FLOAT_LITERAL("sample", loc);
     if (token == "STRING_LITERAL") return compiler::Parser::make_STRING_LITERAL("sample", loc);
+    if (token == "CHAR_LITERAL") return compiler::Parser::make_CHAR_LITERAL("'A'", loc);
     if (token == "PLUS") return compiler::Parser::make_PLUS(loc);
     if (token == "MINUS") return compiler::Parser::make_MINUS(loc);
     if (token == "MUL") return compiler::Parser::make_MUL(loc);
@@ -87,6 +89,8 @@ int main()
     const Test tests[] = {
         {"empty", true, "" },
         {"single", true, "INT_TYPE IDENTIFIER SEMICOLON" },
+        {"character declaration", true, "CHAR_TYPE IDENTIFIER ASSIGN CHAR_LITERAL SEMICOLON" },
+        {"character signature", true, "CHAR_TYPE IDENTIFIER LPAREN CHAR_TYPE IDENTIFIER RPAREN LBRACE RETURN IDENTIFIER SEMICOLON RBRACE" },
         {"multiple", true, "INT_TYPE IDENTIFIER SEMICOLON FLOAT_TYPE IDENTIFIER ASSIGN FLOAT_LITERAL SEMICOLON BOOL_TYPE IDENTIFIER ASSIGN TRUE SEMICOLON STRING_TYPE IDENTIFIER ASSIGN STRING_LITERAL SEMICOLON" },
         {"multi-declarator", true, "INT_TYPE IDENTIFIER COMMA IDENTIFIER ASSIGN INT_LITERAL COMMA IDENTIFIER SEMICOLON" },
         {"constants", true, "CONST INT_TYPE IDENTIFIER ASSIGN INT_LITERAL SEMICOLON CONST BOOL_TYPE IDENTIFIER ASSIGN FALSE SEMICOLON" },
@@ -158,7 +162,10 @@ int main()
         {"bare this", false, "THIS ASSIGN INT_LITERAL SEMICOLON" },
         {"array", false, "INT_TYPE IDENTIFIER INVALID INT_LITERAL INVALID SEMICOLON" },
         {"chained assignment", false, "IDENTIFIER ASSIGN IDENTIFIER ASSIGN IDENTIFIER SEMICOLON" },
-        {"update expression", false, "INT_TYPE IDENTIFIER ASSIGN IDENTIFIER INC SEMICOLON" },
+        {"update expression", true, "INT_TYPE IDENTIFIER ASSIGN IDENTIFIER INC SEMICOLON" },
+        {"prefix and postfix expression", true, "INT_TYPE IDENTIFIER ASSIGN INC IDENTIFIER PLUS IDENTIFIER DEC SEMICOLON" },
+        {"member decrement expression", true, "INT_TYPE IDENTIFIER ASSIGN DEC THIS DOT IDENTIFIER SEMICOLON" },
+        {"update literal rejected", false, "INT_TYPE IDENTIFIER ASSIGN INC INT_LITERAL SEMICOLON" },
         {"expression statement", false, "IDENTIFIER PLUS IDENTIFIER SEMICOLON" },
         {"missing argument", false, "IDENTIFIER LPAREN INT_LITERAL COMMA RPAREN SEMICOLON" },
         {"missing parameter", false, "INT_TYPE IDENTIFIER LPAREN INT_TYPE RPAREN LBRACE RBRACE" },

@@ -42,6 +42,7 @@ semantics to be implemented during Phase II.
 | float | Floating-point number |
 | bool | Boolean value |
 | string | Text string |
+| char | Single ASCII character |
 | void | Absence of a function return value |
 
 User-defined class names are supported as object types.
@@ -53,9 +54,9 @@ return types are outside the initial language scope.
 
 ## 4. Reserved Keywords
 
-CoreLang reserves the following 23 keywords:
+CoreLang reserves the following 24 keywords:
 
-    int float bool string void
+    int float bool string char void
     const
     if else
     while for repeat until do
@@ -131,6 +132,14 @@ Supported escape sequences:
     \"    Double quote
     \\    Backslash
 
+### Character Literals
+
+Characters use single quotes and contain exactly one printable ASCII
+character or one escape (\n, \t, \r, \0, \', \\). Empty literals,
+multiple characters, unsupported escapes and raw control or non-ASCII
+bytes are rejected. Character values are distinct from strings and
+numbers.
+
 Negative numeric values are represented using unary minus,
 rather than including the sign in the numeric token.
 
@@ -189,23 +198,24 @@ Highest to lowest:
 | Level | Operators | Associativity |
 |---|---|---|
 | 1 | Member access and calls | Left |
-| 2 | Unary +, unary -, ! | Right |
-| 3 | *, /, % | Left |
-| 4 | +, - | Left |
-| 5 | <, >, <=, >= | Left |
-| 6 | ==, != | Left |
-| 7 | && | Left |
-| 8 | Logical OR | Left |
+| 2 | Postfix ++, -- | Reference only |
+| 3 | Unary +, unary -, !, prefix ++, -- | Right |
+| 4 | *, /, % | Left |
+| 5 | +, - | Left |
+| 6 | <, >, <=, >= | Left |
+| 7 | ==, != | Left |
+| 8 | && | Left |
+| 9 | Logical OR | Left |
 
 Parentheses override normal operator precedence.
 
-Assignments and increment/decrement are statements, not
-general expressions.
+Assignments are statements and may appear in appropriate for-loop
+clauses. Chained assignments remain unsupported.
 
-They are also permitted in appropriate for-loop clauses.
-
-Chained assignments and increment/decrement inside general
-expressions are not supported.
+Increment/decrement can also occur in expressions. Both prefix and
+postfix forms read and modify a mutable int or float variable or field.
+Prefix returns the new value and postfix returns the old value.
+Expressions and call arguments are evaluated left to right.
 
 Logical AND and OR use short-circuit evaluation.
 
@@ -477,6 +487,7 @@ Default attribute values:
 | float | 0.0 |
 | bool | false |
 | string | Empty string |
+| char | '\0' |
 
 Attributes may optionally have constant literal initializers.
 
@@ -621,7 +632,11 @@ Implicit int-to-float conversion is a planned bonus.
 
 Implicit float-to-int conversion is not supported.
 
-Boolean values are distinct from numeric values.
+Boolean and character values are distinct from numeric values.
+
+Characters may be assigned to characters and compared to characters
+using equality and ASCII ordering. Character arithmetic and implicit
+character conversions are unsupported.
 
 Arithmetic operations require numeric operands.
 

@@ -23,6 +23,6 @@ The matrix maps course requirements to acceptance evidence. The integration bran
 
 ## Verification
 
-A clean Ubuntu 24.04 WSL build with `make clean` followed by `make -j2 -k test-all` passed 401/401 tests. The [report](../final_report.md#6-reproduction-and-evidence) lists counts by suite. Recovery cases cover retained symbols, malformed signatures and EOF. Flow cases cover skipped and required reads and writes.
+A clean Ubuntu 24.04 WSL build with `make clean` followed by `make -j2 -k test-all` passed 451/451 tests. The [report](../final_report.md#6-reproduction-and-evidence) lists counts by suite. Recovery cases cover retained symbols, malformed signatures and EOF. Flow cases cover skipped and required reads and writes, including prefix and postfix expression updates and compound assignment evaluation order. Character tests cover literals, fields, signatures, comparisons, invalid types and lexical errors. Live GUI checks also passed.
 
 Before submission, repeat the demo and GUI check on the presentation machine, confirm team credits, record the submitted revision and exclude generated files from the package.

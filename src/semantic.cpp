@@ -73,7 +73,8 @@ bool parseMagnitude(const std::string& digits, unsigned long long& value)
 bool isPrimitive(const Type& type)
 {
     return type.base == BaseType::Int || type.base == BaseType::Float ||
-           type.base == BaseType::Bool || type.base == BaseType::String;
+           type.base == BaseType::Bool || type.base == BaseType::String ||
+           type.base == BaseType::Char;
 }
 
 std::string defaultTextFor(BaseType type)
@@ -82,6 +83,7 @@ std::string defaultTextFor(BaseType type)
     case BaseType::Int: return "0";
     case BaseType::Float: return "0.0";
     case BaseType::Bool: return "false";
+    case BaseType::Char: return "'\\0'";
     default: return "\"\"";
     }
 }
@@ -506,11 +508,17 @@ private:
         case ExprKind::StringLit:
             expr.type = makeType(BaseType::String);
             break;
+        case ExprKind::CharLit:
+            expr.type = makeType(BaseType::Char);
+            break;
         case ExprKind::Ref:
             expr.type = analyzeReference(expr.ref, false);
             break;
         case ExprKind::Call:
             expr.type = analyzeCall(expr);
+            break;
+        case ExprKind::Update:
+            expr.type = analyzeUpdate(expr);
             break;
         case ExprKind::Unary:
             expr.type = analyzeUnary(expr);
@@ -616,9 +624,12 @@ private:
         }
 
         if (comparison) {
+            if (left.base == BaseType::Char && right.base == BaseType::Char) {
+                return makeType(BaseType::Bool);
+            }
             if (!left.isNumeric() || !right.isNumeric()) {
                 error("operand-type",
-                      "operator '" + text + "' requires numeric operands, got " + operands,
+                      "operator '" + text + "' requires numeric operands or two characters, got " + operands,
                       expr.span);
             } else {
                 unifyNumeric(expr);
@@ -687,7 +698,7 @@ private:
             analyzeAssignment(stmt);
             break;
         case StmtKind::Update:
-            analyzeUpdate(stmt);
+            analyzeExpr(*stmt.expr);
             break;
         case StmtKind::CallStmt:
             analyzeExpr(*stmt.expr);
@@ -861,15 +872,17 @@ private:
         }
     }
 
-    void analyzeUpdate(Stmt& stmt)
+    Type analyzeUpdate(Expr& expr)
     {
-        const Type target = analyzeTarget(stmt.ref);
+        const Type target = analyzeTarget(expr.ref);
         if (!target.isError() && !target.isNumeric()) {
             error("operand-type",
-                  std::string("operator '") + (stmt.increment ? "++" : "--") +
+                  std::string("operator '") + (expr.increment ? "++" : "--") +
                   "' requires a numeric variable, got " + typeName(target),
-                  stmt.span);
+                  expr.span);
+            return makeType(BaseType::Error);
         }
+        return target;
     }
 
     std::string describeTarget(const Reference& ref) const
