@@ -1,0 +1,19 @@
+[layout]
+(CLASS, P, _, _)
+(FIELD, P.x, 0, P)
+[main]
+(OBJ_NEW, P, _, p#1)
+(I2F, 2, _, t1)
+(ARG, p#1, 0, _)
+(ARG, 1, 1, _)
+(ARG, t1, 2, _)
+(CALL_CTOR, P.P, 3, _)
+(LOAD_FIELD, p#1, P.x, t2)
+(ADD, t2, 1, t3)
+(STORE_FIELD, p#1, P.x, t3)
+[constructor P.P]
+(PARAM, 0, _, this)
+(PARAM, 1, _, a#1)
+(PARAM, 2, _, b#1)
+(STORE_FIELD, this, P.x, a#1)
+(RET, _, _, _)

@@ -1,0 +1,7 @@
+int i = 0;
+do { i++;
+} while (i < 3);
+repeat { i--;
+} until (i < 0);
+for (;;) { break;
+}

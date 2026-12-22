@@ -1,0 +1,13 @@
+[main]
+(ASSIGN, "a\"b", _, s#1)
+(EQ, s#1, "x", t1)
+(ASSIGN, t1, _, b#1)
+(JMP_IF_TRUE, true, _, L1)
+(ASSIGN, b#1, _, t2)
+(JMP, _, _, L2)
+(LABEL, _, _, L1)
+(ASSIGN, true, _, t2)
+(LABEL, _, _, L2)
+(ASSIGN, t2, _, c#1)
+(NOT, c#1, _, t3)
+(ASSIGN, t3, _, b#1)

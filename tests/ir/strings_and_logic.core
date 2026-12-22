@@ -1,0 +1,4 @@
+string s = "a\"b";
+bool b = s == "x";
+bool c = true || b;
+b = !c;

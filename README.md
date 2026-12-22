@@ -2,7 +2,7 @@
 
 A custom statically typed, procedural and object-oriented language compiler for the Languages and Compilers course at Cairo University, Faculty of Engineering.
 
-**Current checkpoint:** December 2, 2026 — Phase I lexical and syntax analysis implemented, integrated and tested. All 212 automated tests passed. Phase II semantic analysis and quadruple generation are pending.
+The Phase II integration branch includes semantic and flow analysis, a scoped symbol table, quadruples, error recovery, JSON reports and a Tkinter GUI. See the [final report](docs/final_report.md).
 
 Repository: [1Ferwiz/CMPN403-Compiler](https://github.com/1Ferwiz/CMPN403-Compiler) (private).
 
@@ -16,7 +16,7 @@ Repository: [1Ferwiz/CMPN403-Compiler](https://github.com/1Ferwiz/CMPN403-Compil
 - [Build and test](#build-and-test)
 - [How to continue implementation](#how-to-continue-implementation)
 - [Git workflow](#git-workflow)
-- [Phase II roadmap](#phase-ii-roadmap)
+- [Phase II behavior](#phase-ii-behavior)
 - [Troubleshooting](#troubleshooting)
 
 ## Start here
@@ -46,9 +46,10 @@ New teammates should follow this order:
 | Full Flex scanner | Completed and integrated |
 | Full Bison parser | Completed; zero grammar conflicts |
 | Line/column tracking and lexical diagnostics | Completed and tested |
-| Comprehensive Phase I tests | Completed; 212/212 passed |
-| Symbol table, semantic analysis, quadruples | Phase II — pending |
-| Optional semantic features and GUI | Pending / scope dependent |
+| Comprehensive Phase I tests | Completed; 221/221 passed |
+| Symbol table, semantic analysis, quadruples | Phase II — implemented and tested |
+| Syntax error recovery, JSON report | Phase II — implemented and tested |
+| Bonus: constructors, `I2F` conversion, extra semantic checks, Tkinter GUI (`gui/app.py`) | Implemented |
 
 ### Work already merged
 
@@ -78,7 +79,7 @@ These are historical checkpoint references, not instructions to reset to old com
 | I | Week 11 | Lex/Flex and Yacc/Bison sources implementing lexical and syntax analysis of the designed language |
 | II | Week 14 | Extensible symbol table, semantic checks, quadruple generation, syntax error handling, final testing and documentation |
 
-The final compiler is expected to accept a source file and display corresponding quadruples, syntax errors, semantic errors and the symbol table. Lexical diagnostics and semantic warnings are also planned. The final report should describe the project, tools, tokens, quadruple operations and supported class/object syntax, including class-related tokens and quadruples. Consult the instructor's current project document for authoritative grading and submission instructions.
+The final compiler is expected to accept a source file and display corresponding quadruples, syntax errors, semantic errors and the symbol table. The compiler also reports lexical errors and semantic warnings. The final report should describe the project, tools, tokens, quadruple operations and supported class/object syntax, including class-related tokens and quadruples. Consult the instructor's current project document for authoritative grading and submission instructions.
 
 ### Language decisions
 
@@ -89,9 +90,9 @@ CoreLang uses `.core` source files, explicit static types and C++-inspired synta
 - `if`, `else`, `while`, `repeat-until`, `for`, `switch`, and additional `do-while`; `break`, `continue`, `return`.
 - Nested lexical scopes, declaration-before-use, shadowing across scopes, no duplicate declarations in one scope. Global executable statements are allowed; `main()` is not required.
 - Classes, primitive attributes, methods, object construction directly through declarations, dot access, and `this` inside methods/constructors. No `new` keyword. All members publicly accessible.
-- Constructors: planned bonus, one per class, no overloading; constructor syntax implemented and tested.
+- Constructors: supported bonus, one per class, no overloading; constructor syntax implemented and tested.
 - Ordinary variables without initializers remain uninitialized, including globals. Primitive object attributes receive default values (0, 0.0, false, empty string) unless initialized otherwise.
-- Conditions require `bool`. Logical AND/OR short-circuit. Implicit int-to-float conversion is a planned bonus; no implicit narrowing.
+- Conditions require `bool`. Logical AND/OR short-circuit. Implicit int-to-float conversion is a supported bonus; no implicit narrowing.
 - Assignments and increment/decrement are not general expressions. Switch accepts signed integer literal labels, optional last default, and fall-through.
 - Arrays, square brackets, pointers, explicit allocation, inheritance, polymorphism, overloading, object copying and object-valued function parameters/returns are outside the initial scope.
 
@@ -140,35 +141,7 @@ Flex scanner (src/lexer.l) -- typed tokens + locations --> Bison parser (src/par
                                     symbol table, diagnostics, quadruples
 ```
 
-`src/main.cpp` opens the input file, assigns Flex's `yyin`, constructs `compiler::Parser`, invokes `parse()`, closes the file and returns the parser result. The scanner returns `compiler::Parser::symbol_type` through `yylex()` using generated token constructors. Bison uses `lalr1.cc`, namespace `compiler`, parser class `Parser`, variant semantic values, detailed syntax errors and full LAC. One-based line and column tracking is implemented, including LF, CRLF, CR, comments, strings and EOF.
-
-The planned approach is modular syntax-directed translation using Bison semantic actions and separate semantic/symbol/IR helpers in Phase II. No AST, executable machine code generator or external runtime is required by the current plan. Revisit architecture if testing demonstrates a genuine need.
-
-```text
-CMPN403-Compiler/
-├── .gitattributes
-├── .gitignore
-├── README.md
-├── Makefile
-├── src/
-│   ├── lexer.l
-│   ├── parser.y
-│   └── main.cpp
-├── docs/
-│   ├── language_spec.md
-│   ├── tokens.md
-│   └── grammar.md
-├── examples/
-│   └── demo.core
-├── tests/
-│   ├── parser_tests.cpp
-│   ├── phase1_tests.py
-│   ├── valid/
-│   │   └── basic.core
-│   └── invalid/
-│       └── missing_semicolon.core
-└── build/                 # generated locally; ignored by Git
-```
+Bison builds an AST in `src/parser.y`. The driver in `src/main.cpp` runs name and type checks in `src/semantic.cpp`, initialization and reachability checks in `src/flow_analysis.cpp`, then quadruple generation and verification in `src/ir_generator.cpp` and `src/ir.cpp`. The CLI and GUI share `src/report.cpp`. See the [file guide](docs/phase2/HANDOFF.md).
 
 Placeholder `.gitkeep` files may also be present. Never edit generated `build/lexer.cpp`, `build/parser.cpp`, or `build/parser.hpp` directly. Make regenerates them from the source definitions. `.core` files are source files and must remain trackable; the old crash-dump ignore pattern `*.core` was removed deliberately.
 
@@ -344,7 +317,7 @@ make clean && make -j && make test-all
 
 Bison generates the parser and its header. Flex generates
 the scanner using that header. G++ compiles the generated
-sources and `src/main.cpp` into `build/compiler`.
+sources and all `src/*.cpp` files into `build/compiler`.
 
 Generated files are kept inside `build/` and ignored by Git.
 
@@ -357,77 +330,25 @@ Generated files are kept inside `build/` and ignored by Git.
 | `make clean` | Remove generated files |
 | `make test` | Run 2 integration smoke tests |
 | `make test-parser` | Run 80 independent parser tests |
-| `make test-phase1` | Run 130 end-to-end compiler tests |
-| `make test-all` | Run all 212 automated tests |
+| `make test-phase1` | 139 syntax-only CLI cases |
+| `make test-phase2` | 9 declaration cases |
+| `make test-semantic` | 125 semantic and flow cases |
+| `make test-ir` | 20 quadruple cases |
+| `make test-integration` | 26 CLI, JSON and headless GUI cases |
+| `make test-all` | All 401 tests across seven suites |
 
 ### Run the compiler
 
 ```bash
 ./build/compiler examples/demo.core
+./build/compiler --json examples/demo.core
+./build/compiler --syntax-only examples/demo.core
+./build/compiler examples/invalid.core
 ```
 
-Expected output:
+The demo compiles with one unused-variable warning. The invalid example returns 1 and reports two syntax errors and a type mismatch. Exit 0 permits warnings, 1 indicates source or usage errors, and 2 indicates an internal failure.
 
-```text
-Parsing successful.
-```
-
-Run an invalid source file:
-
-```bash
-./build/compiler tests/invalid/missing_semicolon.core
-echo $?
-```
-
-Expected output:
-
-```text
-Syntax error at line 2, column 1: syntax error, unexpected end of file, expecting = or ( or ; or ,
-Parsing failed.
-1
-```
-
-The intentional failure in the negative smoke test is expected.
-The test passes when the compiler correctly rejects its input.
-
-The command-line interface accepts exactly one source filename.
-Successful parsing returns 0, argument/file errors and ordinary
-parse failures return 1, and Bison memory exhaustion returns 2.
-
-### Testing architecture
-
-- `tests/valid/` and `tests/invalid/` contain smoke-test fixtures.
-- `tests/parser_tests.cpp` supplies predefined token streams through
-  a mock `yylex()` to test the real Bison parser independently.
-- `tests/phase1_tests.py` runs the integrated compiler on real
-  CoreLang programs and checks exit codes, diagnostics and selected
-  source locations. It uses only the Python standard library.
-- `examples/demo.core` demonstrates procedural and object-oriented
-  syntax in a complete source program.
-
-### Verified Phase I results
-
-Validation performed on December 2, 2026, using the team WSL
-Ubuntu toolchain and integrated source checkpoint `db4d966`.
-
-| Verification | Result |
-|---|---:|
-| Documented tokens | 59 |
-| Matching lexer token constructors | 59 |
-| Grammar nonterminals | 60 |
-| Grammar production alternatives | 143 |
-| Generated LALR parser states | 255 |
-| Shift/reduce conflicts | 0 |
-| Reduce/reduce conflicts | 0 |
-| Useless productions reported | 0 |
-| Compilation warnings observed | 0 |
-| Integration smoke tests | 2/2 |
-| Independent parser tests | 80/80 |
-| End-to-end tests | 130/130 |
-| Total automated tests | 212/212 |
-
-The total includes overlapping test coverage. The complete demo
-program is also included in the end-to-end suite.
+Run `python3 gui/app.py` with Tkinter and a graphical display for the optional GUI. On Ubuntu the Tkinter package is `python3-tk`.
 
 ### Grammar verification
 
@@ -457,18 +378,9 @@ associativity structurally. Acceptance tests and conflict-free
 generation do not formally prove all possible parsing behavior.
 Individual expression reduction traces have not yet been tested.
 
-### Phase I limitations
+### Syntax-only mode
 
-The compiler currently performs lexical and syntax analysis.
-It does not execute programs, evaluate expressions, create a
-symbol table, enforce semantic rules or generate quadruples.
-
-Syntactically valid programs containing semantic errors are
-intentionally accepted during Phase I.
-
-Lexical failures propagate an INVALID token and may produce
-both a lexical diagnostic and a subsequent syntax diagnostic.
-Multi-error recovery is reserved for later development.
+Use `--syntax-only` to check lexical and syntax rules independently of semantic analysis. The full compiler produces intermediate code and does not execute the program.
 
 ## How to continue implementation
 
@@ -516,18 +428,9 @@ required archive format, naming and upload platform.
 Generated build files and Git metadata are not part of the
 recommended source submission.
 
-### Preparing Phase II
+### Maintaining Phase II
 
-Keep the verified Phase I syntax as the baseline.
-
-Before adding semantic actions, agree on the symbol table,
-scope-management, diagnostic and intermediate-representation
-interfaces described in the Phase II roadmap.
-
-Syntax tests must remain separate from semantic tests.
-Some Phase I syntax-valid cases intentionally contain semantic
-errors and will require different expectations when semantic
-checking is enabled.
+Keep syntax-only fixtures separate from full compilation tests. Update the [quadruple contract](docs/phase2/IR.md) and expected outputs when changing instructions.
 
 ## Git workflow
 
@@ -585,24 +488,11 @@ git status
 
 Merge stable milestones from `dev` into `main` through a reviewed PR when the team agrees; then synchronize `dev` with `main` if needed. Do not reset or discard teammates' work to make branches match.
 
-## Phase II roadmap
+## Phase II behavior
 
-Begin after the Phase I syntax baseline is stable. Design interfaces collaboratively before implementation; filenames and exact quadruple operations are not finalized.
+The compiler checks scoped names, primitive types, calls, classes, constructors and control flow. Literal Boolean operands determine whether the right side of `&&` or `||` runs. Unknown operands retain both possible paths.
 
-- Extensible symbol table: variables, constants, parameters, functions, classes, attributes, methods, objects; nested scope tracking and appropriate name resolution. Prefer C++ standard containers rather than arbitrary fixed-size arrays.
-- Semantic analysis: duplicate declarations, type misuse, reads before initialization, unused-variable detection, duplicate classes in one scope, undeclared classes/objects, undeclared attributes/methods, attribute assignment compatibility, method argument count/types. Report unused variables as warnings per language design. Handle control-flow initialization conservatively; a single linear initialization flag is not sufficient for all branches.
-- Additional planned checks: constant modification, undeclared variables/functions, return and call validation, break/continue context, switch duplicates, duplicate class members, `this` and constructor validation.
-- Quadruples: `(operator, argument1, argument2, result)` for expressions, assignments, jumps, calls/returns, class/object operations, attributes, methods and constructors. Coordinate labels, temporaries, backpatching, short-circuit behavior and loop/switch control flow. The final instruction set is not yet defined.
-- Bonuses: constructor semantics, optional int-to-float conversion quadruples, additional checks and possibly GUI after mandatory work is stable. Do not assume any optional feature guarantees bonus marks.
-- Final report, complete tests, final outputs and review against the course specification.
-
-Example of illustrative future quadruples for `int x = 5 + 2 * 3;` (not current output or a finalized instruction set):
-
-```text
-(MUL, 2, 3, t1)
-(ADD, 5, t1, t2)
-(ASSIGN, t2, _, x)
-```
+After lexical or syntax errors, completed declarations remain available in a partial symbol table. The compiler skips flow checks on incomplete programs and emits quadruples only on success. See the [verification matrix](docs/phase2/VERIFICATION.md) and [instruction table](docs/final_report.md#3-quadruples).
 
 ## Development guidelines
 

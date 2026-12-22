@@ -1,0 +1,6 @@
+int a = 3;
+int b = -a;
+int c = -5;
+bool d = !(a > 1);
+b = b + c;
+d = !d;

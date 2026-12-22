@@ -1,0 +1,12 @@
+[main]
+(ASSIGN, 3, _, a#1)
+(NEG, a#1, _, t1)
+(ASSIGN, t1, _, b#1)
+(ASSIGN, -5, _, c#1)
+(GT, a#1, 1, t2)
+(NOT, t2, _, t3)
+(ASSIGN, t3, _, d#1)
+(ADD, b#1, c#1, t4)
+(ASSIGN, t4, _, b#1)
+(NOT, d#1, _, t5)
+(ASSIGN, t5, _, d#1)

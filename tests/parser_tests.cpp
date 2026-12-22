@@ -173,7 +173,8 @@ int main()
         cursor = 0;
         std::istringstream input(test.sequence);
         for (std::string token; input >> token;) tokens.push_back(token);
-        compiler::Parser parser;
+        compiler::ParseContext context;
+        compiler::Parser parser(context);
         // Suppress expected syntax diagnostics for negative cases only.
         std::ostringstream diagnostics;
         auto* saved = std::cerr.rdbuf(diagnostics.rdbuf());

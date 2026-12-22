@@ -142,6 +142,28 @@ lexical('location after string','string s="abc"; @', 'Lexical error at line 1, c
 lexical('location after tab','\t@','Lexical error at line 1, column 2:')
 lexical('unterminated comment opening location','\n  /* abc','Lexical error at line 2, column 3:')
 
+# (name, source, diagnostics that must all appear). The parser recovers from
+# each error and keeps reporting later, independent ones.
+RECOVERY = [
+    ('two statement errors', 'int a = ;\nint b = 2;\nint c = 3 +;\n',
+     ['line 1, column 9', 'line 3, column 12']),
+    ('later valid code still parses', 'int a = ;\nint b = 2;\nint c = b + ;\nint d = 4;\n',
+     ['line 1, column 9', 'line 3, column 13']),
+    ('bad condition keeps block', 'if (1 > ) { int x = 1; }\nint y = ;\n',
+     ['line 1, column 9', 'line 2, column 9']),
+    ('bad while condition', 'while ( ) { }\nint y = ;\n',
+     ['line 1, column 9', 'line 2, column 9']),
+    ('lexical error with syntax errors', 'int a = @;\nint b = ;\n',
+     ['Lexical error at line 1, column 9', 'Syntax error at line 2, column 9']),
+    ('error inside nested block', '{ { int a = ; } int b = ; }\nint c = ;\n',
+     ['line 1, column 13', 'line 1, column 25', 'line 2, column 9']),
+    ('class member error', 'class C { int a = 1 + 2; int b; };\nint z = ;\n',
+     ['Syntax error at line 1', 'line 2, column 9']),
+    ('bad parameter list', 'int f(int) { return 1; }\nint z = ;\n',
+     ['Syntax error at line 1', 'line 2, column 9']),
+    ('EOF inside block', '{ int a;\n', ['Syntax error at line 2, column 1']),
+]
+
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
@@ -167,11 +189,20 @@ def main():
         for i,(name,source,code,diagnostic) in enumerate(CASES):
             path=Path(tmp)/f'{i:03}.core'
             path.write_bytes(source.encode('utf-8'))
-            check(name,[path],code,diagnostic)
+            check(name,['--syntax-only',path],code,diagnostic)
+        for j,(name,source,needles) in enumerate(RECOVERY):
+            total+=1
+            path=Path(tmp)/f'recovery{j:03}.core'
+            path.write_bytes(source.encode('utf-8'))
+            p=subprocess.run([str(compiler),'--syntax-only',str(path)],capture_output=True,text=True,errors='replace',timeout=10)
+            ok=p.returncode==1 and all(n in p.stderr for n in needles)
+            print(('PASS ' if ok else 'FAIL ')+'recovery: '+name)
+            if not ok: print(f'  expected exit=1 and {needles!r}; got exit={p.returncode}\n  stderr={p.stderr!r}')
+            passed+=int(ok)
         check('CLI missing argument',[],1,'Usage:')
         check('CLI extra argument',['a','b'],1,'Usage:')
         check('CLI missing file',[Path(tmp)/'absent.core'],1,'Cannot open source file')
-    check('repository demo',[Path(args.demo).resolve()],0)
+    check('repository demo',['--syntax-only',Path(args.demo).resolve()],0)
     print(f'\n{passed}/{total} Phase I end-to-end tests passed.')
     return 0 if passed==total else 1
 

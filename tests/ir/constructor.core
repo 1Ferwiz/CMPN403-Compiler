@@ -1,0 +1,5 @@
+class P { int x;
+P(int a, float b) { this.x = a;
+} };
+P p(1, 2);
+p.x = p.x + 1;
