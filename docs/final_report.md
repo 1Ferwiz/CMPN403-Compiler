@@ -1,17 +1,7 @@
 # CMP(N)403 CoreLang - Final Report
 
 The integration review started from `f621533` on `feature/phase2-integration`. For the submission record, run `git rev-parse HEAD` on the final committed checkout and include the result with the exported report.
-
-### Contributions recorded in Git
-
-| Git author | Work recorded in the repository |
-|---|---|
-| Alfred Ferwiz | Project foundation, language design, parser, Phase I validation, symbol table and Phase II architecture |
-| mohamedabdlhafiz | Flex lexer implementation |
-| retajhussein | Shared token interface, AST and recovery, semantic and flow analysis, quadruples, reporting, GUI and integration tests |
-
-These credits reflect commit authorship. The team should confirm the official roster and any shared work before submission.
-
+git 
 ## 1. Project overview and tools
 
 CoreLang is a small C-like language (`.core` files) with primitive types, constants, functions, control flow and classes. The compiler reads one source file and prints: syntax/semantic diagnostics, the scoped symbol table and the quadruples. `--json` prints the same data as one JSON document (schema version 1); `--syntax-only` only parses.
