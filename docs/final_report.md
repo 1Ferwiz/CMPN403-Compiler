@@ -1,17 +1,7 @@
 # CMP(N)403 CoreLang - Final Report
 
 The integration review started from `f621533` on `feature/phase2-integration`. For the submission record, run `git rev-parse HEAD` on the final committed checkout and include the result with the exported report.
-
-### Contributions recorded in Git
-
-| Git author | Work recorded in the repository |
-|---|---|
-| Alfred Ferwiz | Project foundation, language design, parser, Phase I validation, symbol table and Phase II architecture |
-| mohamedabdlhafiz | Flex lexer implementation |
-| retajhussein | Shared token interface, AST and recovery, semantic and flow analysis, quadruples, reporting, GUI and integration tests |
-
-These credits reflect commit authorship. The team should confirm the official roster and any shared work before submission.
-
+git 
 ## 1. Project overview and tools
 
 CoreLang is a small C-like language (`.core` files) with primitive types, constants, functions, control flow and classes. The compiler reads one source file and prints: syntax/semantic diagnostics, the scoped symbol table and the quadruples. `--json` prints the same data as one JSON document (schema version 1); `--syntax-only` only parses.
@@ -22,7 +12,7 @@ Tools: Flex, GNU Bison 3.8+, g++ (C++17), GNU Make, Python 3 (tests), optional T
 
 ## 2. Tokens
 
-The complete catalog of the 59 tokens (keywords, identifiers, literals, operators, delimiters) is in [tokens.md](tokens.md), including class tokens (`class`, `this`, `.`). Whitespace and `//`, `/* */` comments are skipped. Unexpected characters, bad escapes, unterminated strings and comments are lexical errors with line/column, and parsing continues.
+The complete catalog of the 61 tokens (keywords, identifiers, literals, operators, delimiters) is in [tokens.md](tokens.md), including class tokens (`class`, `this`, `.`). Whitespace and `//`, `/* */` comments are skipped. Unexpected characters, bad escapes, unterminated strings and comments are lexical errors with line/column, and parsing continues.
 
 | Token | Spelling or meaning |
 |---|---|
@@ -32,6 +22,7 @@ The complete catalog of the 59 tokens (keywords, identifiers, literals, operator
 | `FLOAT_TYPE` | `float` |
 | `BOOL_TYPE` | `bool` |
 | `STRING_TYPE` | `string` |
+| `CHAR_TYPE` | `char` |
 | `VOID_TYPE` | `void` |
 | `CONST` | `const` |
 | `IF` | `if` |
@@ -55,6 +46,7 @@ The complete catalog of the 59 tokens (keywords, identifiers, literals, operator
 | `INT_LITERAL` | `integer literal` |
 | `FLOAT_LITERAL` | `floating-point literal` |
 | `STRING_LITERAL` | `string literal` |
+| `CHAR_LITERAL` | `character literal` |
 | `PLUS` | `+` |
 | `MINUS` | `-` |
 | `MUL` | `*` |
@@ -113,6 +105,21 @@ Format: `(op, arg1, arg2, result)`, `_` = empty. Output is split into `[layout]`
 | CALL_CTOR | run constructor after OBJ_NEW | `(CALL_CTOR, Counter.Counter, 2, _)` |
 
 Lowering: precedence follows the grammar; `&&`/`||` short-circuit with labels; if/while/for/do-while/repeat-until/switch use labels and jumps (switch falls through; `break`/`continue` jump to the nearest exit/continuation); arguments are evaluated left to right, then emitted as consecutive ARGs before the call. Details: [phase2/IR.md](phase2/IR.md).
+
+### Language extensions
+
+Characters retain their single-quoted literal spelling in the IR and
+support typed declarations, fields, parameters, results and comparisons.
+Prefix and postfix updates use the existing ADD/SUB operations with
+writes to the target. A postfix update saves its original value when
+used in an expression; a prefix update yields the new temporary.
+
+An if or else accepts a single statement or a block, and an else binds
+to the nearest unmatched if. Default parameters are type-checked at
+declaration time and omitted arguments are filled at the call site using
+the existing ARG and CALL instruction conventions. Default expressions
+contain literals and pure operators, and required parameters precede
+optional parameters.
 
 ## 4. Classes and objects
 
@@ -231,7 +238,7 @@ make -j2 -k test-all
 python3 gui/app.py
 ```
 
-The clean Ubuntu 24.04 WSL run passed **401/401** automated tests across seven suites. These include 2 smoke, 80 parser, 139 Phase I, 9 Phase II declaration, 125 semantic, 20 quadruple and 26 integration cases (CLI, JSON and headless GUI logic).
+The clean Ubuntu 24.04 WSL run passed **495/495** automated tests across seven suites. These include 2 smoke, 90 parser, 169 Phase I, 9 Phase II declaration, 168 semantic, 27 quadruple and 30 integration cases (CLI, JSON and headless GUI logic). Live GUI checks passed for character highlighting, update expressions, unbraced conditionals, default arguments and error reporting.
 
 Exit codes: 0 success (warnings allowed), 1 invalid source or usage, 2 internal error.
 

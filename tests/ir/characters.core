@@ -1,0 +1,16 @@
+class Letter {
+    char value;
+    char initial = 'X';
+    char set(char ch) {
+        this.value = ch;
+        return this.value;
+    }
+};
+Letter letter;
+char a = 'A';
+const char newline = '\n';
+char quote = '\'';
+char slash = '\\';
+char b = letter.set(a);
+bool same = b == newline;
+bool before = b < 'Z';

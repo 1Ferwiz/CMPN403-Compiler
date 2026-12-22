@@ -85,6 +85,7 @@ Classes may be declared globally or inside blocks.
         | FLOAT_TYPE
         | BOOL_TYPE
         | STRING_TYPE
+        | CHAR_TYPE
 
 VOID_TYPE is not included in primitive_type because
 void variables, attributes and parameters are invalid.
@@ -177,7 +178,11 @@ One object is declared per declaration.
         | parameters COMMA parameter
 
     parameter
-        -> primitive_type IDENTIFIER
+        -> primitive_type IDENTIFIER parameter_default_opt
+
+    parameter_default_opt
+        -> epsilon
+        | ASSIGN expression
 
 Examples:
 
@@ -198,6 +203,11 @@ Function prototypes are not supported.
 Function parameters and return values are restricted
 to primitive types, with void also allowed as a
 return type.
+
+Trailing parameters may specify default expressions. The semantic pass
+requires a compatible type and an expression composed only of literals
+and pure operators. Omitted arguments use the validated defaults.
+The parameter production is shared by functions, methods and constructors.
 
 ## 8. Arguments
 
@@ -404,10 +414,19 @@ Assignments are not general expressions.
 ## 16. Increment and Decrement
 
     update
+        -> update_expression
+
+    update_expression
+        -> prefix_update
+        | postfix_update
+
+    prefix_update
+        -> INC reference
+        | DEC reference
+
+    postfix_update
         -> reference INC
         | reference DEC
-        | INC reference
-        | DEC reference
 
 Examples:
 
@@ -418,10 +437,10 @@ Examples:
     student.grade++;
     ++this.grade;
 
-Increment and decrement are supported as
-standalone statements and for-loop updates.
-
-They are not allowed inside general expressions.
+Increment and decrement are supported in expressions, standalone
+statements and for-loop updates. The operand is a reference to a
+mutable int or float variable or field; postfix yields the old value
+and prefix yields the new value.
 
 ## 17. Statements
 
@@ -480,12 +499,11 @@ Empty blocks are supported.
 ## 19. Conditional Statements
 
     if_statement
-        -> IF LPAREN expression RPAREN block else_opt
+        -> IF LPAREN expression RPAREN statement else_opt
 
     else_opt
         -> epsilon
-        | ELSE block
-        | ELSE if_statement
+        | ELSE statement
 
 Examples:
 
@@ -507,10 +525,10 @@ Examples:
         result = -1;
     }
 
-Braces are mandatory for conditional bodies.
-
-Else-if is represented by an IF statement
-following ELSE.
+A conditional body may be a block or a single statement. A declaration
+requires a block. An else belongs to the nearest unmatched if; the
+parser gives ELSE higher precedence than the empty else_opt rule to
+resolve that association. Else-if is an IF statement following ELSE.
 
 Conditions must evaluate to bool.
 
@@ -740,10 +758,15 @@ Expressions are organized into precedence levels.
 ### 27.7 Unary Expressions
 
     unary
-        -> primary
+        -> postfix
+        | prefix_update
         | PLUS unary
         | MINUS unary
         | NOT unary
+
+    postfix
+        -> primary
+        | postfix_update
 
 ### 27.8 Primary Expressions
 
@@ -759,6 +782,7 @@ Expressions are organized into precedence levels.
         -> INT_LITERAL
         | FLOAT_LITERAL
         | STRING_LITERAL
+        | CHAR_LITERAL
         | TRUE
         | FALSE
 
@@ -769,13 +793,14 @@ Highest to lowest:
 | Level | Operators | Associativity |
 |---|---|---|
 | 1 | Member access and calls | Restricted reference/call syntax |
-| 2 | Unary +, unary -, ! | Right |
-| 3 | *, /, % | Left |
-| 4 | +, - | Left |
-| 5 | <, >, <=, >= | Left |
-| 6 | ==, != | Left |
-| 7 | && | Left |
-| 8 | Logical OR | Left |
+| 2 | Postfix ++, -- | Reference only |
+| 3 | Unary +, unary -, !, prefix ++, -- | Right |
+| 4 | *, /, % | Left |
+| 5 | +, - | Left |
+| 6 | <, >, <=, >= | Left |
+| 7 | ==, != | Left |
+| 8 | && | Left |
+| 9 | Logical OR | Left |
 
 Precedence is encoded through separate
 expression nonterminals.
@@ -786,8 +811,8 @@ Unary operators are right-associative.
 
 Parentheses override normal precedence.
 
-Assignment and increment/decrement are excluded
-from general expressions.
+Assignments are excluded from general expressions. Update
+expressions are restricted to mutable numeric references.
 
 Logical AND and OR use short-circuit evaluation.
 
@@ -848,7 +873,7 @@ the missing expression.
 - One constant is declared per constant declaration.
 - One attribute is declared per attribute declaration.
 - Assignments are statements rather than expressions.
-- Braces are mandatory for control-flow bodies.
+- Braces are mandatory for loop bodies; if and else also accept a single statement.
 - Switch default sections appear last.
 - Member access is limited to one dot.
 - Object copying is not supported semantically.
@@ -911,19 +936,18 @@ language syntax.
 
 The complete grammar is implemented in src/parser.y.
 
-Validation was performed on December 2, 2026 using
-GNU Bison 3.8.2 and the team WSL Ubuntu toolchain.
+The current grammar was verified using GNU Bison 3.8.2 and the team WSL Ubuntu toolchain.
 
 | Metric | Result |
 |---|---:|
-| Nonterminals | 60 |
-| Production alternatives | 143 |
-| Generated LALR states | 255 |
+| Nonterminals (excluding $accept) | 65 |
+| Production alternatives (excluding $accept) | 161 |
+| Generated LALR states | 292 |
 | Shift/reduce conflicts | 0 |
 | Reduce/reduce conflicts | 0 |
 | Useless productions reported | 0 |
-| Independent parser tests | 80/80 |
-| Integrated end-to-end tests | 130/130 |
+| Independent parser tests | 90/90 |
+| Integrated end-to-end tests | 169/169 |
 | Integration smoke tests | 2/2 |
 
 All implemented grammar productions match this documented CFG.

@@ -1,0 +1,11 @@
+class Box {
+    int value;
+    Box(int start = 4) { this.value = start; }
+    int get(int offset = 2) { return value+offset; }
+    int again() { return this.get(); }
+};
+Box a;
+Box b(9);
+int x = a.get();
+int y = b.get(3);
+int z = a.again();

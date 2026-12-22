@@ -1,0 +1,14 @@
+int add(int a, int b = 10, int c = 20) { return a+b+c; }
+float scale(float factor = 2, float value = 1.5) { return factor*value; }
+bool toggle(bool v = true) { return !v; }
+char letter(char c = 'X') { return c; }
+string echo(string s = "hi") { return s; }
+int expression(int v = 2+3*4) { return v; }
+int x = add(1,2,3);
+int y = add(1,2);
+int z = add(1);
+float f = scale();
+bool b = toggle();
+char ch = letter();
+string s = echo();
+int d = expression();

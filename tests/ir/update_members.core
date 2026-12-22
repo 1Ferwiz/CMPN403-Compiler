@@ -1,0 +1,10 @@
+class Counter {
+    int value;
+    int bump() { return ++this.value; }
+    int take() { return value--; }
+};
+Counter box;
+int a = box.value++;
+int b = --box.value;
+int c = box.bump();
+int d = box.take();

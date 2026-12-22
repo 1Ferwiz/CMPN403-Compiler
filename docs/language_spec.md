@@ -32,7 +32,7 @@ semantics to be implemented during Phase II.
 - Global executable statements are supported.
 - A main function is not required.
 - Nested lexical scopes are supported.
-- Control-flow bodies require curly braces.
+- Loop bodies require curly braces. An if or else body may be a single statement or a block.
 
 ## 3. Data Types
 
@@ -42,6 +42,7 @@ semantics to be implemented during Phase II.
 | float | Floating-point number |
 | bool | Boolean value |
 | string | Text string |
+| char | Single ASCII character |
 | void | Absence of a function return value |
 
 User-defined class names are supported as object types.
@@ -53,9 +54,9 @@ return types are outside the initial language scope.
 
 ## 4. Reserved Keywords
 
-CoreLang reserves the following 23 keywords:
+CoreLang reserves the following 24 keywords:
 
-    int float bool string void
+    int float bool string char void
     const
     if else
     while for repeat until do
@@ -131,6 +132,14 @@ Supported escape sequences:
     \"    Double quote
     \\    Backslash
 
+### Character Literals
+
+Characters use single quotes and contain exactly one printable ASCII
+character or one escape (\n, \t, \r, \0, \', \\). Empty literals,
+multiple characters, unsupported escapes and raw control or non-ASCII
+bytes are rejected. Character values are distinct from strings and
+numbers.
+
 Negative numeric values are represented using unary minus,
 rather than including the sign in the numeric token.
 
@@ -189,23 +198,24 @@ Highest to lowest:
 | Level | Operators | Associativity |
 |---|---|---|
 | 1 | Member access and calls | Left |
-| 2 | Unary +, unary -, ! | Right |
-| 3 | *, /, % | Left |
-| 4 | +, - | Left |
-| 5 | <, >, <=, >= | Left |
-| 6 | ==, != | Left |
-| 7 | && | Left |
-| 8 | Logical OR | Left |
+| 2 | Postfix ++, -- | Reference only |
+| 3 | Unary +, unary -, !, prefix ++, -- | Right |
+| 4 | *, /, % | Left |
+| 5 | +, - | Left |
+| 6 | <, >, <=, >= | Left |
+| 7 | ==, != | Left |
+| 8 | && | Left |
+| 9 | Logical OR | Left |
 
 Parentheses override normal operator precedence.
 
-Assignments and increment/decrement are statements, not
-general expressions.
+Assignments are statements and may appear in appropriate for-loop
+clauses. Chained assignments remain unsupported.
 
-They are also permitted in appropriate for-loop clauses.
-
-Chained assignments and increment/decrement inside general
-expressions are not supported.
+Increment/decrement can also occur in expressions. Both prefix and
+postfix forms read and modify a mutable int or float variable or field.
+Prefix returns the new value and postfix returns the old value.
+Expressions and call arguments are evaluated left to right.
 
 Logical AND and OR use short-circuit evaluation.
 
@@ -271,6 +281,11 @@ Example:
     }
 
 The condition must evaluate to bool.
+
+A single statement may appear without braces, such as `if (x > 0) x--;`.
+An `else` belongs to the nearest unmatched `if`. A declaration or multiple
+statements still require a block. For example, `if (++i >= 7) break;` is
+valid inside a loop.
 
 ## 13. While Loops
 
@@ -415,7 +430,7 @@ Rules:
 - Functions have explicitly declared return types.
 - Functions may have zero or more typed parameters.
 - Parameters are local to the function.
-- Arguments must match parameter counts and types.
+- Arguments must match the required-to-total parameter count range and compatible types.
 - Non-void functions must return compatible values.
 - Void functions cannot return a value.
 - Recursive function calls are supported.
@@ -424,7 +439,26 @@ Rules:
 - Function declarations are global.
 - Function overloading is not supported.
 - Function prototypes are not supported.
-- Default arguments are not supported.
+
+### Default arguments
+
+Trailing parameters may declare defaults, for example:
+
+    int add(int a, int b = 10, int c = 20) {
+        return a + b + c;
+    }
+
+    int x = add(1, 2, 3);
+    int y = add(1, 2);
+    int z = add(1);
+
+Required parameters must precede optional parameters. Defaults are
+validated at declaration time and may contain literals and pure operators
+only. References (including parameter and object names), function calls,
+and increment/decrement are prohibited in default expressions. Existing
+type compatibility and int-to-float widening rules apply. At a call site,
+the explicitly supplied arguments are evaluated left to right, followed
+by any omitted defaults. Methods and constructors use the same rules.
 
 ## 20. Classes
 
@@ -477,6 +511,7 @@ Default attribute values:
 | float | 0.0 |
 | bool | false |
 | string | Empty string |
+| char | '\0' |
 
 Attributes may optionally have constant literal initializers.
 
@@ -602,8 +637,8 @@ Rules:
 - Constructors do not declare a return type.
 - A class may define at most one constructor.
 - Constructors may have zero or more parameters.
-- Constructor arguments must match parameter types
-  and counts.
+- Constructor arguments must match parameter types and the allowed
+  count range, including any trailing default parameters.
 - Constructor overloading is not supported.
 - A class without an explicit constructor supports
   implicit zero-argument construction.
@@ -621,7 +656,11 @@ Implicit int-to-float conversion is a planned bonus.
 
 Implicit float-to-int conversion is not supported.
 
-Boolean values are distinct from numeric values.
+Boolean and character values are distinct from numeric values.
+
+Characters may be assigned to characters and compared to characters
+using equality and ASCII ordering. Character arithmetic and implicit
+character conversions are unsupported.
 
 Arithmetic operations require numeric operands.
 

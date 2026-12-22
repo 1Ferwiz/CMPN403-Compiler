@@ -113,6 +113,25 @@ class CliTests(unittest.TestCase):
         ops = [q["op"] for q in r["quadruples"]]
         self.assertTrue(any(o.startswith("J") or o == "LABEL" for o in ops), ops)
 
+    def test_defaults_and_single_statement_if(self):
+        source = "int add(int a,int b=10){if(a>0)return a+b;else return b;} int x=add(1);"
+        report = app.run_compiler(COMPILER, source)
+        self.assertEqual(report["status"], "ok", report["diagnostics"])
+        signature = next(row[3] for row in app.symbol_rows(report) if row[1] == "add")
+        self.assertEqual(signature, "int(int, int = 10)")
+        args = [q["arg1"] for q in report["quadruples"] if q["op"] == "ARG"]
+        self.assertEqual(args, ["1", "10"])
+        self.assertTrue(any(q["op"] == "JMP_IF_FALSE" for q in report["quadruples"]))
+
+    def test_defaultable_uninitialized_argument(self):
+        source = "float x=5.5; int y; void func(float a,float p=9.5){return;} func(9,y);"
+        code, report = js(source)
+        self.assertEqual(code, 1)
+        errors = [d for d in report["diagnostics"] if d["severity"] == "error"]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("variable 'y' is used before it is initialized", errors[0]["message"])
+        self.assertEqual(report["quadruples"], [])
+
     CLASS_SRC = """
 class Counter {
     int n;
@@ -189,6 +208,26 @@ class GuiLogicTests(unittest.TestCase):
         r = app.run_compiler(COMPILER, "int a = 1;")
         self.assertEqual(len(app.symbol_rows(r)[0]), len(app.SYMBOL_COLUMNS))
         self.assertEqual(len(app.quad_rows(r)[0]), len(app.QUAD_COLUMNS))
+
+    def test_extended_language_report(self):
+        source = r'''char ch = '\n'; int x = 5; int old = x++; int latest = ++x;'''
+        report = app.run_compiler(COMPILER, source)
+        self.assertEqual(report["status"], "ok", report["diagnostics"])
+        self.assertIn("char", [row[3] for row in app.symbol_rows(report)])
+        rows = app.quad_rows(report)
+        self.assertIn("'\\n'", [row[3] for row in rows])
+        self.assertEqual([row[2] for row in rows].count("ADD"), 2)
+
+    def test_extended_language_errors(self):
+        cases = [("char c = 'AB';", "lexical"),
+                 ('string s = "a"; s += "b";', "semantic"),
+                 ("const int x = 1; int y = ++x;", "semantic")]
+        for source, phase in cases:
+            with self.subTest(source=source):
+                code, report = js(source)
+                self.assertEqual(code, 1)
+                self.assertEqual(report["quadruples"], [])
+                self.assertIn(phase, [d["phase"] for d in report["diagnostics"]])
 
     def test_missing_compiler(self):
         with self.assertRaises(app.CompileFailure):

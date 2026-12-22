@@ -220,6 +220,7 @@ private:
         case BaseType::Int: kind = OperandKind::Int; break;
         case BaseType::Float: kind = OperandKind::Float; break;
         case BaseType::Bool: kind = OperandKind::Bool; break;
+        case BaseType::Char: kind = OperandKind::Char; break;
         default: break;
         }
         return Operand::make(kind, text);
@@ -237,15 +238,16 @@ private:
         return operand.kind == OperandKind::Symbol && operand.id >= 0;
     }
 
-    static bool containsCall(const ExprPtr& expr)
+    static bool mayMutate(const ExprPtr& expr)
     {
         if (!expr) {
             return false;
         }
         switch (expr->kind) {
-        case ExprKind::Call: return true;
-        case ExprKind::Unary: return containsCall(expr->lhs);
-        case ExprKind::Binary: return containsCall(expr->lhs) || containsCall(expr->rhs);
+        case ExprKind::Call:
+        case ExprKind::Update: return true;
+        case ExprKind::Unary: return mayMutate(expr->lhs);
+        case ExprKind::Binary: return mayMutate(expr->lhs) || mayMutate(expr->rhs);
         default: return false;
         }
     }
@@ -366,10 +368,14 @@ private:
             return Operand::make(OperandKind::Bool, expr.text);
         case ExprKind::StringLit:
             return Operand::make(OperandKind::String, expr.text);
+        case ExprKind::CharLit:
+            return Operand::make(OperandKind::Char, expr.text);
         case ExprKind::Ref:
             return genLoad(expr.ref);
         case ExprKind::Call:
             return genCall(expr);
+        case ExprKind::Update:
+            return genUpdate(expr, true);
         case ExprKind::Unary:
             return genUnary(expr);
         case ExprKind::Binary:
@@ -424,8 +430,8 @@ private:
         }
 
         Operand left = genExpr(expr.lhs);
-        // A later call could change the variable the left operand names.
-        if (isVariable(left) && containsCall(expr.rhs)) {
+        // A later call or update could change the variable the left operand names.
+        if (isVariable(left) && mayMutate(expr.rhs)) {
             left = copyToTemp(left);
         }
         const Operand right = genExpr(expr.rhs);
@@ -487,7 +493,7 @@ private:
     }
 
     // Evaluates arguments left to right, keeping an earlier variable's value
-    // when a later argument contains a call that could change it.
+    // when a later argument can change it through a call or update.
     std::vector<Operand> genArguments(const std::vector<ExprPtr>& args)
     {
         std::vector<Operand> values;
@@ -495,7 +501,7 @@ private:
             Operand value = genExpr(args[i]);
             if (isVariable(value)) {
                 for (std::size_t j = i + 1; j < args.size(); ++j) {
-                    if (containsCall(args[j])) {
+                    if (mayMutate(args[j])) {
                         value = copyToTemp(value);
                         break;
                     }
@@ -540,7 +546,7 @@ private:
             genAssign(stmt);
             break;
         case StmtKind::Update:
-            genUpdate(stmt);
+            genUpdate(*stmt.expr, false);
             break;
         case StmtKind::CallStmt:
             genExpr(stmt.expr);
@@ -629,7 +635,7 @@ private:
             }
             // Read the current value first; keep it if the right side can change it.
             Operand current = target;
-            if (containsCall(stmt.expr)) {
+            if (mayMutate(stmt.expr)) {
                 current = copyToTemp(target);
             }
             const Operand value = genExpr(stmt.expr);
@@ -654,20 +660,23 @@ private:
         emit(Opcode::STORE_FIELD, receiver, field, result);
     }
 
-    void genUpdate(Stmt& stmt)
+    Operand genUpdate(const Expr& expr, bool valueNeeded)
     {
-        const Reference& ref = stmt.ref;
-        const Opcode op = stmt.increment ? Opcode::ADD : Opcode::SUB;
+        const Reference& ref = expr.ref;
+        const Opcode op = expr.increment ? Opcode::ADD : Opcode::SUB;
         const Operand one = ref.type.base == BaseType::Float
                                 ? Operand::make(OperandKind::Float, "1.0")
                                 : Operand::make(OperandKind::Int, "1");
 
         if (ref.kind == RefKind::Name && !ref.implicitMember) {
             const Operand target = symbolOperand(ref.symbol);
+            // A postfix expression needs a snapshot before the write. A
+            // standalone update discards its result, so a snapshot is unnecessary.
+            const Operand old = valueNeeded && !expr.prefix ? copyToTemp(target) : target;
             const Operand result = newTemp();
-            emit(op, target, one, result);
+            emit(op, old, one, result);
             emit(Opcode::ASSIGN, result, Operand::none(), target);
-            return;
+            return expr.prefix ? result : old;
         }
 
         const Operand receiver = receiverOf(ref);
@@ -677,6 +686,7 @@ private:
         const Operand result = newTemp();
         emit(op, current, one, result);
         emit(Opcode::STORE_FIELD, receiver, field, result);
+        return expr.prefix ? result : current;
     }
 
     void genIf(Stmt& stmt)
