@@ -32,7 +32,7 @@ semantics to be implemented during Phase II.
 - Global executable statements are supported.
 - A main function is not required.
 - Nested lexical scopes are supported.
-- Control-flow bodies require curly braces.
+- Loop bodies require curly braces. An if or else body may be a single statement or a block.
 
 ## 3. Data Types
 
@@ -282,6 +282,11 @@ Example:
 
 The condition must evaluate to bool.
 
+A single statement may appear without braces, such as `if (x > 0) x--;`.
+An `else` belongs to the nearest unmatched `if`. A declaration or multiple
+statements still require a block. For example, `if (++i >= 7) break;` is
+valid inside a loop.
+
 ## 13. While Loops
 
 Example:
@@ -425,7 +430,7 @@ Rules:
 - Functions have explicitly declared return types.
 - Functions may have zero or more typed parameters.
 - Parameters are local to the function.
-- Arguments must match parameter counts and types.
+- Arguments must match the required-to-total parameter count range and compatible types.
 - Non-void functions must return compatible values.
 - Void functions cannot return a value.
 - Recursive function calls are supported.
@@ -434,7 +439,26 @@ Rules:
 - Function declarations are global.
 - Function overloading is not supported.
 - Function prototypes are not supported.
-- Default arguments are not supported.
+
+### Default arguments
+
+Trailing parameters may declare defaults, for example:
+
+    int add(int a, int b = 10, int c = 20) {
+        return a + b + c;
+    }
+
+    int x = add(1, 2, 3);
+    int y = add(1, 2);
+    int z = add(1);
+
+Required parameters must precede optional parameters. Defaults are
+validated at declaration time and may contain literals and pure operators
+only. References (including parameter and object names), function calls,
+and increment/decrement are prohibited in default expressions. Existing
+type compatibility and int-to-float widening rules apply. At a call site,
+the explicitly supplied arguments are evaluated left to right, followed
+by any omitted defaults. Methods and constructors use the same rules.
 
 ## 20. Classes
 
@@ -613,8 +637,8 @@ Rules:
 - Constructors do not declare a return type.
 - A class may define at most one constructor.
 - Constructors may have zero or more parameters.
-- Constructor arguments must match parameter types
-  and counts.
+- Constructor arguments must match parameter types and the allowed
+  count range, including any trailing default parameters.
 - Constructor overloading is not supported.
 - A class without an explicit constructor supports
   implicit zero-argument construction.

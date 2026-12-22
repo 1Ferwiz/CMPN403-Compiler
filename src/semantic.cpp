@@ -357,21 +357,32 @@ private:
         return false;
     }
 
-    void checkArguments(const std::vector<ExprPtr>& args, int callee,
+    void checkArguments(std::vector<ExprPtr>& args, int callee,
                         const std::string& what, const Span& span)
     {
         const Symbol& symbol = table_.at(callee);
-        if (args.size() != symbol.paramTypes.size()) {
+        const std::size_t maximum = symbol.paramTypes.size();
+        const std::size_t minimum = symbol.requiredParams;
+        if (args.size() > maximum || (symbol.validDefaults && args.size() < minimum)) {
+            const std::string expected = minimum == maximum ? std::to_string(maximum)
+                : std::to_string(minimum) + " to " + std::to_string(maximum);
             error("argument-count",
                   "wrong number of arguments in " + what + ": expected " +
-                  std::to_string(symbol.paramTypes.size()) + ", got " +
-                  std::to_string(args.size()),
-                  span);
+                  expected + ", got " + std::to_string(args.size()), span);
             return;
         }
         for (std::size_t i = 0; i < args.size(); ++i) {
             coerceTo(args[i], symbol.paramTypes[i],
                      "argument " + std::to_string(i + 1) + " of " + what);
+        }
+
+        // The declaration already validated and annotated each closed default.
+        // Append only omitted parameters, preserving explicit argument order.
+        // The later flow and IR passes can consume the complete argument list.
+        if (symbol.validDefaults) {
+            for (std::size_t i = args.size(); i < maximum; ++i) {
+                args.push_back(symbol.paramDefaults[i]);
+            }
         }
     }
 
@@ -1022,6 +1033,72 @@ private:
 
     // ---- functions and classes ---------------------------------------------
 
+    // Default expressions contain only literals and pure operators. References,
+    // calls and updates would otherwise acquire an ambiguous caller/callee scope
+    // or hidden side effects when the argument is omitted.
+    static bool isClosedDefault(const ExprPtr& expr)
+    {
+        if (!expr) {
+            return false;
+        }
+        switch (expr->kind) {
+        case ExprKind::IntLit:
+        case ExprKind::FloatLit:
+        case ExprKind::BoolLit:
+        case ExprKind::StringLit:
+        case ExprKind::CharLit:
+            return true;
+        case ExprKind::Unary:
+            return isClosedDefault(expr->lhs);
+        case ExprKind::Binary:
+            return isClosedDefault(expr->lhs) && isClosedDefault(expr->rhs);
+        default:
+            return false;
+        }
+    }
+
+    void buildParameterSignature(Symbol& symbol, std::vector<Param>& params)
+    {
+        symbol.requiredParams = params.size();
+        bool seenDefault = false;
+        for (std::size_t i = 0; i < params.size(); ++i) {
+            Param& param = params[i];
+            const Type type = makeType(param.type);
+            symbol.paramTypes.push_back(type);
+            symbol.paramDefaults.push_back(param.defaultValue);
+
+            if (!param.defaultValue) {
+                if (seenDefault) {
+                    error("parameter-default-order",
+                          "required parameter '" + param.name + "' follows a default parameter",
+                          param.span);
+                    symbol.validDefaults = false;
+                }
+                continue;
+            }
+            if (!seenDefault) {
+                symbol.requiredParams = i;
+                seenDefault = true;
+            }
+
+            if (!isClosedDefault(param.defaultValue)) {
+                error("invalid-default-expression",
+                      "default value of parameter '" + param.name +
+                      "' must contain only literals and pure operators",
+                      param.defaultValue->span);
+                symbol.validDefaults = false;
+                continue;
+            }
+
+            const std::size_t before = diag_.errorCount();
+            analyzeValue(param.defaultValue);
+            coerceTo(param.defaultValue, type, "default value of parameter '" + param.name + "'");
+            if (diag_.errorCount() != before) {
+                symbol.validDefaults = false;
+            }
+        }
+    }
+
     void analyzeFunction(Stmt& stmt)
     {
         Symbol symbol;
@@ -1029,9 +1106,7 @@ private:
         symbol.name = stmt.funcName;
         symbol.span = stmt.nameSpanFunc;
         symbol.type = makeType(stmt.returnType);
-        for (const auto& param : stmt.params) {
-            symbol.paramTypes.push_back(makeType(param.type));
-        }
+        buildParameterSignature(symbol, stmt.params);
         symbol.hasInitializer = true;
         stmt.symbol = declareSymbol(std::move(symbol));
 
@@ -1223,9 +1298,7 @@ private:
         symbol.owner = classId;
         symbol.type = makeType(method.returnType);
         symbol.hasInitializer = true;
-        for (const auto& param : method.params) {
-            symbol.paramTypes.push_back(makeType(param.type));
-        }
+        buildParameterSignature(symbol, method.params);
 
         if (method.isConstructor) {
             symbol.kind = SymbolKind::Constructor;

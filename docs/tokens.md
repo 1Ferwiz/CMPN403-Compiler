@@ -581,7 +581,7 @@ Invalid lexical input produces a location-aware diagnostic
 and returns INVALID to the parser. The parser may subsequently
 report a syntax error for that invalid token.
 
-The integrated compiler passed all 158 Phase I end-to-end tests.
+The integrated compiler passed all 169 Phase I end-to-end tests.
 These include keyword recognition, numeric and character literals,
 comments, valid and invalid string and character escapes, malformed
 input, source locations, line endings and EOF handling.

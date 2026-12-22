@@ -52,6 +52,10 @@ struct Symbol {
     Type type;           // value type, or return type for callables
     std::vector<Type> paramTypes;      // callables
     std::vector<int> paramSymbols;     // callables, aligned with paramTypes
+    // Closed default expressions, validated once and read-only at call sites.
+    std::vector<ExprPtr> paramDefaults; // null for required parameters
+    std::size_t requiredParams = 0;
+    bool validDefaults = true;
     bool hasInitializer = false;       // declared with a value
     bool used = false;                 // set by flow analysis
     std::string defaultText;           // attributes: default or literal initializer
@@ -198,7 +202,8 @@ public:
         return baseTypeName(type.base);
     }
 
-    // int(int, float) for callables.
+    // int(int, float = 2) for callables, with an expression marker for
+    // non-literal defaults. The full AST is retained in paramDefaults.
     std::string signature(int id) const
     {
         const Symbol& symbol = at(id);
@@ -208,6 +213,10 @@ public:
                 text += ", ";
             }
             text += typeName(symbol.paramTypes[i]);
+            if (i < symbol.paramDefaults.size() && symbol.paramDefaults[i]) {
+                const Expr& value = *symbol.paramDefaults[i];
+                text += " = " + (value.text.empty() ? "<expression>" : value.text);
+            }
         }
         return text + ")";
     }

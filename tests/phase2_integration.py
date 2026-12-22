@@ -113,6 +113,25 @@ class CliTests(unittest.TestCase):
         ops = [q["op"] for q in r["quadruples"]]
         self.assertTrue(any(o.startswith("J") or o == "LABEL" for o in ops), ops)
 
+    def test_defaults_and_single_statement_if(self):
+        source = "int add(int a,int b=10){if(a>0)return a+b;else return b;} int x=add(1);"
+        report = app.run_compiler(COMPILER, source)
+        self.assertEqual(report["status"], "ok", report["diagnostics"])
+        signature = next(row[3] for row in app.symbol_rows(report) if row[1] == "add")
+        self.assertEqual(signature, "int(int, int = 10)")
+        args = [q["arg1"] for q in report["quadruples"] if q["op"] == "ARG"]
+        self.assertEqual(args, ["1", "10"])
+        self.assertTrue(any(q["op"] == "JMP_IF_FALSE" for q in report["quadruples"]))
+
+    def test_defaultable_uninitialized_argument(self):
+        source = "float x=5.5; int y; void func(float a,float p=9.5){return;} func(9,y);"
+        code, report = js(source)
+        self.assertEqual(code, 1)
+        errors = [d for d in report["diagnostics"] if d["severity"] == "error"]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("variable 'y' is used before it is initialized", errors[0]["message"])
+        self.assertEqual(report["quadruples"], [])
+
     CLASS_SRC = """
 class Counter {
     int n;

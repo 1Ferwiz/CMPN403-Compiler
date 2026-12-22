@@ -178,7 +178,11 @@ One object is declared per declaration.
         | parameters COMMA parameter
 
     parameter
-        -> primitive_type IDENTIFIER
+        -> primitive_type IDENTIFIER parameter_default_opt
+
+    parameter_default_opt
+        -> epsilon
+        | ASSIGN expression
 
 Examples:
 
@@ -199,6 +203,11 @@ Function prototypes are not supported.
 Function parameters and return values are restricted
 to primitive types, with void also allowed as a
 return type.
+
+Trailing parameters may specify default expressions. The semantic pass
+requires a compatible type and an expression composed only of literals
+and pure operators. Omitted arguments use the validated defaults.
+The parameter production is shared by functions, methods and constructors.
 
 ## 8. Arguments
 
@@ -490,12 +499,11 @@ Empty blocks are supported.
 ## 19. Conditional Statements
 
     if_statement
-        -> IF LPAREN expression RPAREN block else_opt
+        -> IF LPAREN expression RPAREN statement else_opt
 
     else_opt
         -> epsilon
-        | ELSE block
-        | ELSE if_statement
+        | ELSE statement
 
 Examples:
 
@@ -517,10 +525,10 @@ Examples:
         result = -1;
     }
 
-Braces are mandatory for conditional bodies.
-
-Else-if is represented by an IF statement
-following ELSE.
+A conditional body may be a block or a single statement. A declaration
+requires a block. An else belongs to the nearest unmatched if; the
+parser gives ELSE higher precedence than the empty else_opt rule to
+resolve that association. Else-if is an IF statement following ELSE.
 
 Conditions must evaluate to bool.
 
@@ -865,7 +873,7 @@ the missing expression.
 - One constant is declared per constant declaration.
 - One attribute is declared per attribute declaration.
 - Assignments are statements rather than expressions.
-- Braces are mandatory for control-flow bodies.
+- Braces are mandatory for loop bodies; if and else also accept a single statement.
 - Switch default sections appear last.
 - Member access is limited to one dot.
 - Object copying is not supported semantically.
@@ -932,14 +940,14 @@ The current grammar was verified using GNU Bison 3.8.2 and the team WSL Ubuntu t
 
 | Metric | Result |
 |---|---:|
-| Nonterminals (excluding $accept) | 64 |
-| Production alternatives (excluding $accept) | 160 |
-| Generated LALR states | 290 |
+| Nonterminals (excluding $accept) | 65 |
+| Production alternatives (excluding $accept) | 161 |
+| Generated LALR states | 292 |
 | Shift/reduce conflicts | 0 |
 | Reduce/reduce conflicts | 0 |
 | Useless productions reported | 0 |
-| Independent parser tests | 85/85 |
-| Integrated end-to-end tests | 158/158 |
+| Independent parser tests | 90/90 |
+| Integrated end-to-end tests | 169/169 |
 | Integration smoke tests | 2/2 |
 
 All implemented grammar productions match this documented CFG.

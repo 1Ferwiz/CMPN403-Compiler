@@ -194,6 +194,11 @@
 %token SEMICOLON      ";"
 %token COMMA          ","
 %token COLON          ":"
+
+/* Bind else to the nearest unmatched if. Existing tokens provide the
+ * precedence levels, so the scanner's token contract stays the same. */
+%precedence IF
+%precedence ELSE
 %type <compiler::BaseType> primitive_type
 %type <compiler::StmtPtr> global_item block_item declaration primitive_declaration
 %type <compiler::StmtPtr> declarators constant_declaration object_declaration
@@ -220,6 +225,7 @@
 %type <compiler::ExprPtr> expression expression_opt logical_or logical_and equality
 %type <compiler::ExprPtr> relational additive multiplicative unary postfix primary literal call
 %type <compiler::ExprPtr> prefix_update postfix_update update_expression
+%type <compiler::ExprPtr> parameter_default_opt
 
 %start program
 
@@ -415,12 +421,18 @@ parameters:
 ;
 
 parameter:
-      primitive_type IDENTIFIER
+      primitive_type IDENTIFIER parameter_default_opt
       {
           $$.type = $1;
           $$.name = $2;
           $$.span = spanOf(@2);
+          $$.defaultValue = $3;
       }
+;
+
+parameter_default_opt:
+      %empty                  { }
+    | ASSIGN expression       { $$ = $2; }
 ;
 
 arguments_opt:
@@ -678,14 +690,14 @@ block:
  * ============================================================ */
 
 if_statement:
-      IF LPAREN expression RPAREN block else_opt
+      IF LPAREN expression RPAREN statement else_opt
       {
           $$ = parseContext.newStmt(compiler::StmtKind::If, spanOf(@$));
           $$->expr = $3;
           $$->thenStmt = $5;
           $$->elseStmt = $6;
       }
-    | IF LPAREN error RPAREN block else_opt
+    | IF LPAREN error RPAREN statement else_opt
       {
           yyerrok;
           $$ = parseContext.newStmt(compiler::StmtKind::Error, spanOf(@$));
@@ -693,9 +705,8 @@ if_statement:
 ;
 
 else_opt:
-      %empty                { }
-    | ELSE block            { $$ = $2; }
-    | ELSE if_statement     { $$ = $2; }
+      %empty %prec IF       { }
+    | ELSE statement        { $$ = $2; }
 ;
 
 

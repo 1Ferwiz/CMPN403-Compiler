@@ -105,6 +105,7 @@ struct Param {
     BaseType type = BaseType::Int;
     std::string name;
     Span span;
+    ExprPtr defaultValue;  // null for a required parameter
     int symbol = -1;
 };
 
@@ -160,8 +161,8 @@ struct Stmt {
     ExprPtr expr;
 
     // If / loops / For
-    StmtPtr thenStmt;   // If: block. Loops: the body block.
-    StmtPtr elseStmt;   // If: block or nested If, or null
+    StmtPtr thenStmt;   // If: statement. Loops: the body block.
+    StmtPtr elseStmt;   // If: statement, or null
     StmtPtr init;       // For: VarDecl or Assign, or null
     StmtPtr update;     // For: Assign or Update, or null
 
